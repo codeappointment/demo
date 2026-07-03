@@ -32,19 +32,19 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 
     {{-- production comment out --}}
-    @vite(['resources/css/prescription.css', 'resources/css/popup.css'])
-    @vite(['resources/js/prescription.js', 'resources/js/firebaseUsers.js'])
+    {{-- @vite(['resources/css/prescription.css', 'resources/css/popup.css'])
+    @vite(['resources/js/prescription.js', 'resources/js/firebaseUsers.js']) --}}
     {{-- production comment out --}}
 
     @vite(['resources/js/app.js', 'resources/js/adviceDatabase.js', 'resources/js/complaints.js', 'resources/js/dosesDatabase.js', 'resources/js/drugDatabase.js', 'resources/js/firebaseAuth.js', 'resources/js/investigationDatabase.js', 'resources/js/signin.js'])
 
-    {{-- production uncomment
+    {{-- production uncomment--}}
     <link rel="stylesheet" href="/build/assets/prescription.css?v=15">
     <link rel="stylesheet" href="/build/assets/popup.css?v=15">
 
     
     <script type="module" src="/build/assets/prescription.js?v=16"></script>
-    <script type="module" src="/build/assets/firebaseUsers.js?v=16"></script> --}}
+    <script type="module" src="/build/assets/firebaseUsers.js?v=16"></script> 
 </head>
 
 <body data-nosnippet>

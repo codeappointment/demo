@@ -55,8 +55,10 @@
 
             <section
                 style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-                <img src="https://firebasestorage.googleapis.com/v0/b/prescription-f0a87.firebasestorage.app/o/Zubayer.jpg?alt=media&token=8d106708-7294-4352-b8a9-674952700bcf"
-                    alt="Dr. Zubayer Ahmed" style="width: 100%; border-radius: 12px; margin-bottom: 12px;">
+                <div style="position: relative; background: #e5e7eb; border-radius: 12px; overflow: hidden; margin-bottom: 12px; aspect-ratio: 1;">
+                    <img src="https://firebasestorage.googleapis.com/v0/b/prescription-f0a87.firebasestorage.app/o/Zubayer.jpg?alt=media&token=8d106708-7294-4352-b8a9-674952700bcf"
+                        alt="Dr. Zubayer Ahmed" style="width: 100%; height: 100%; border-radius: 12px; display: block; object-fit: cover;"
+                        onload="this.parentElement.style.backgroundColor = 'transparent';"></div>
                 {{-- <h2 style="margin: 0 0 8px; font-size: 1.2rem;">Developer Profile</h2> --}}
                 <p
                     style="text-align: center;margin: 0 0 10px; font-weight: bold; font-family: 'Times New Roman', Times, serif;font-size: 25px;">

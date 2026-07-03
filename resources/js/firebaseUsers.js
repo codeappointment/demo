@@ -158,7 +158,6 @@ async function checkSession() {
             //     console.log('session live');
             // }
         });
-    console.log('session checking..');
 }
 
 
@@ -868,7 +867,7 @@ async function getRx(phone) {
 }
 
 async function getTemplate(userID) {
-   
+
     const myPrescriptions = query(collection(db, "template"),
         where("docID", "==", userID));
 
@@ -906,7 +905,7 @@ templateList.addEventListener('click', function (e) {
     const timesmap = e.target.dataset.timesmap;
     if (e.target.tagName !== "SPAN") {
         getTemplateData(timesmap);
-    } else { 
+    } else {
         deleteAlert(timesmap, documentName);
     }
 
@@ -974,7 +973,7 @@ function deleteAlert(timesmap, documentName) {
 }
 
 async function removeTemplate(templateName) {
-   
+
     const templateReference = doc(db, "template", templateName);
     loadingMsg('Deleting template...')
     deleteDoc(templateReference)
@@ -1157,8 +1156,9 @@ googleSigninBtn.onclick = () => {
 
 closeModalBtn.onclick = () => {
     emailPassModal.close();
-    emailPassModalReset()
+    emailPassModalReset();
 }
+
 forgotPass.onclick = () => {
     forgotPassClicked = true;
     passInput.style.display = 'none'
@@ -1170,16 +1170,16 @@ forgotPass.onclick = () => {
     document.getElementById('headerText').innerText = 'Enter your email'
     forgotPass.style.display = 'none'
     btnText.innerText = 'Send password reset link';
-    if (forgotPassClicked) // this will prevent sending pass reset mail when try to login
+    if (forgotPassClicked) {// this will prevent sending pass reset mail when try to login
         submitBtn.onclick = () => {
-            submitBtn.classList.add('loading')
-            const emailForPassReset = emailInput.value
+            submitBtn.classList.add('loading');
+            const emailForPassReset = emailInput.value;
             const validEmail = validateEmail(emailForPassReset)
             if (validEmail) {
                 forgotPassClicked = false;
                 sendPasswordResetEmail(auth, emailForPassReset)
                     .then(() => {
-                        submitBtn.classList.remove('loading')
+                        submitBtn.classList.remove('loading');
                         emailPassModalReset()
                         emailPassModal.close()
                         verifyReloadModal.showModal()
@@ -1200,9 +1200,12 @@ forgotPass.onclick = () => {
                 emailInput.style.backgroundColor = '#ffb5b5'
             }
         }
+    }
 }
 
 function emailPassModalReset() {
+    forgotPassClicked = false;
+    isSignUp = false;
     emailInput.style.background = '#ececec'
     passInput.style.background = '#ececec'
     passConfirmInput.style.background = '#ececec'
@@ -1215,6 +1218,7 @@ function emailPassModalReset() {
     signinTab.style.display = 'block'
     signupTab.style.display = 'block'
     document.getElementById('dividerLogin').style.display = 'block'
+
     forgotPass.style.display = 'block'
     if (isSignUp) {
         document.getElementById('headerText').innerText = 'Sign Up'
@@ -1224,7 +1228,11 @@ function emailPassModalReset() {
         btnText.innerText = 'Sign in'
     }
     passAlert.style.visibility = 'hidden'
+    submitBtn.onclick = () => {
+        getCredentials()
 
+        // createUsers or login from sign in credential
+    }
 }
 
 function validateEmail(email) {
@@ -1328,12 +1336,7 @@ async function createUser(email, password) {
                         reload.classList.add('loading')
                         user.reload().then(() => {
                             if (user.emailVerified) {
-                                reload.classList.remove('loading')
-                                verifyReloadModal.close();
-                                getUserDocument(userID);
-                                getTemplate();
-                                signinBtn.innerText = 'Sign out'
-                                signinBtn.style.background = 'red'
+                                window.location.reload();
                             } else {
                                 reloadText.innerText = 'You haven\'t clicked the verification link sent to your email!'
                                 reloadText.style.color = 'red'
@@ -1385,11 +1388,7 @@ function emailVerifyPopUp(email) {
                     reload.classList.add('loading')
                     auth.currentUser.reload().then(() => {
                         if (auth.currentUser.emailVerified) {
-                            reload.classList.remove('loading')
-                            verifyReloadModal.close();
-                            getUserDocument(userID);
-                            signinBtn.innerText = 'Sign out'
-                            signinBtn.style.background = 'red'
+                            window.location.reload();
                         } else {
                             reloadText.innerText = 'You haven\'t clicked the verification link sent to your email!'
                             reloadText.style.color = 'red'
