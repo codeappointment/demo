@@ -16,6 +16,7 @@ let documentReference;
 let userID;
 let userDataExists = false;
 let activeElement = null;
+let activeHeaderEditor = null;
 let forgotPassClicked = false;
 
 // signin
@@ -30,6 +31,8 @@ const BMDC = document.getElementById('BMDC');
 // patient section
 const patientName = document.getElementById('patientName');
 const age = document.getElementById('age');
+const weight = document.getElementById('weight');
+const ageUnits = document.querySelectorAll('input[name="ageUnit"]');
 const gender = document.getElementById('gender');
 const date = document.getElementById('date');
 const phone = document.getElementById('phone');
@@ -372,21 +375,116 @@ confirmBtn.addEventListener('click', () => {
     createUpdateData
 });
 
-// Attach open listeners
-specialist.addEventListener('click', () => openModal(specialist, 'Specialist Name'));
-doctorName.addEventListener('click', () => openModal(doctorName, 'Doctor Name'));
-qualification.addEventListener('click', () => openModal(qualification, 'MBBS/BCS/MD/FCPS...'));
-affiliation.addEventListener('click', () => openModal(affiliation, 'Currrent Institution and designation'));
-BMDC.addEventListener('click', () => openModal(BMDC, 'BMDC no.'));
-patientName.addEventListener('click', () => openModal(patientName, 'Enter Patient name'));
-age.addEventListener('click', () => openModal(age, 'Patient age'));
-gender.addEventListener('click', () => openModal(gender, 'Male/Female'));
+// Attach header field editors
+[
+    [doctorName, 'Doctor name'],
+    [qualification, 'Qualification'],
+    [affiliation, 'Affiliation'],
+    [BMDC, 'BMDC number'],
+    [specialist, 'Specialist'],
+    [hospitalName, 'Hospital name'],
+    [address, 'Address'],
+    [schedule, 'Schedule'],
+    [contact, 'Contact']
+].forEach(([field, labelText]) => {
+    field.setAttribute('role', 'button');
+    field.setAttribute('aria-expanded', 'false');
+    field.tabIndex = 0;
+    field.addEventListener('click', () => openHeaderFieldEditor(field, labelText));
+    field.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openHeaderFieldEditor(field, labelText);
+        }
+    });
+});
 
-hospitalName.addEventListener('click', () => openModal(hospitalName, 'Chamber Name'));
-address.addEventListener('click', () => openModal(address, 'Chamber address'));
-schedule.addEventListener('click', () => openModal(schedule, 'Chamber schedule'));
-contact.addEventListener('click', () => openModal(contact, 'Contact for appointment'));
 saveTemplateBtn.addEventListener('click', () => openModal(saveTemplateBtn, 'a name for this template'));
+
+function openHeaderFieldEditor(field, labelText) {
+    if (!auth.currentUser) {
+        openModal(field, labelText);
+        return;
+    }
+
+    if (activeHeaderEditor) {
+        activeHeaderEditor.close(false);
+    }
+
+    const form = document.createElement('form');
+    form.className = 'header-field-editor';
+    form.setAttribute('aria-label', `Edit ${labelText}`);
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = field.innerText.includes('Click to add') ? '' : field.innerText;
+    input.setAttribute('aria-label', labelText);
+    input.required = true;
+
+    const enterButton = document.createElement('button');
+    enterButton.type = 'submit';
+    enterButton.textContent = 'Enter';
+
+    const cancelButton = document.createElement('button');
+    cancelButton.type = 'button';
+    cancelButton.className = 'cancel-edit';
+    cancelButton.textContent = 'Cancel';
+
+    form.append(input, enterButton, cancelButton);
+    field.after(form);
+    field.hidden = true;
+    field.setAttribute('aria-expanded', 'true');
+
+    const closeEditor = (restoreFocus = true) => {
+        field.hidden = false;
+        field.setAttribute('aria-expanded', 'false');
+        form.remove();
+        if (activeHeaderEditor && activeHeaderEditor.form === form) {
+            activeHeaderEditor = null;
+        }
+        if (restoreFocus) {
+            field.focus();
+        }
+    };
+
+    activeHeaderEditor = { form, close: closeEditor };
+    form.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.stopPropagation();
+        }
+    });
+    input.addEventListener('input', () => input.setCustomValidity(''));
+    cancelButton.addEventListener('click', () => closeEditor());
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const value = input.value.trim();
+        if (!value) {
+            input.setCustomValidity(`Please enter ${labelText.toLowerCase()}.`);
+            input.reportValidity();
+            return;
+        }
+
+        field.innerText = value;
+        closeEditor();
+        createUpdateData(field, value);
+    });
+    input.focus();
+}
+
+function getAgeLabel() {
+    const selectedUnit = document.querySelector('input[name="ageUnit"]:checked');
+    return age.value ? `${age.value} ${selectedUnit ? selectedUnit.value : 'Y'}` : '';
+}
+
+function setAgeLabel(value) {
+    const ageMatch = /^\s*(\d+)\s*(days?|d|months?|m|years?|y)?\s*$/i.exec(String(value || ''));
+    age.value = ageMatch ? ageMatch[1] : '';
+
+    const unit = ageMatch && ageMatch[2] ? ageMatch[2].charAt(0).toUpperCase() : 'Y';
+    ageUnits.forEach((radio) => {
+        radio.checked = radio.value === unit;
+    });
+}
 
 function basicText() {
     doctorName.innerText = 'Click to add doctor name';
@@ -653,11 +751,13 @@ function savedPrescription(phoneNumber) {
     const prescriptionData = {
         docID: userID,
         ph: phoneNumber,
-        nam: patientName.innerText,
-        ages: age.innerText,
-        gen: gender.innerText,
+        nam: patientName.value.trim(),
+        ages: getAgeLabel(),
+        wt: weight.value,
+        gen: gender.querySelector('input[name="patientGender"]:checked')?.value || '',
         dat: date.innerText,
         cc: ccitemTexts,
+        pastHistory: getPastHistoryItems(),
         oe: oeitemTexts,
         inv: invitemTexts,
         diag: diagnosis.value,
@@ -730,6 +830,7 @@ function saveTemplate(templateName) {
         rx: rxitemTexts,
         adv: advItemTexts,
         cc: ccitemTexts,
+        pastHistory: getPastHistoryItems(),
     }
 
     dialog.close();
@@ -740,6 +841,25 @@ function saveTemplate(templateName) {
     });
 }
 
+function getPastHistoryItems() {
+    return Array.from(document.querySelectorAll('#pastHistoryList li'))
+        .map((item) => item.childNodes[0].textContent.trim());
+}
+
+function setPastHistory(history = []) {
+    const pastHistoryList = document.getElementById('pastHistoryList');
+    pastHistoryList.replaceChildren();
+    (Array.isArray(history) ? history : []).forEach((entry) => {
+        if (typeof entry !== 'string' || entry.trim() === '') return;
+
+        const item = document.createElement('li');
+        item.append(document.createTextNode(entry));
+        const removeButton = document.createElement('span');
+        removeButton.innerHTML = '\u00d7';
+        item.append(removeButton);
+        pastHistoryList.append(item);
+    });
+}
 
 let increased = false;
 
@@ -924,7 +1044,6 @@ printBtn.addEventListener('click', () => {
     const phoneNumber = phone.value;
     if (phoneNumber !== '') {
         // const oldTitle = document.title;
-        // document.title = patientName.innerText + " " + age.innerText;
         resetAlert();
     } else {
         phone.classList.add('has-error')
@@ -1000,6 +1119,7 @@ async function getTemplateData(timesmap) {
         const inv = userData.inv;
         const adv = userData.adv;
         const cc = userData.cc;
+        setPastHistory(userData.pastHistory || []);
         getFormattedRxList(rx, false);
         getformattedInvestigationList(inv, false);
         getformattedAdviceList(adv, false);
@@ -1024,18 +1144,20 @@ async function getSavedPrescription(timesmap) {
         const adv = userData.adv;
         const cc = userData.cc;
         const oe = userData.oe;
+        setPastHistory(userData.pastHistory || []);
 
         const dates = userData.dat;
         date.innerText = dates;
 
-        const name = userData.nam;
-        patientName.innerText = name;
+        patientName.value = userData.nam || '';
+        setAgeLabel(userData.ages);
 
-        const ages = userData.ages;
-        age.innerText = ages;
+        weight.value = userData.wt || '';
 
         const sex = userData.gen;
-        gender.innerText = sex;
+        gender.querySelectorAll('input[name="patientGender"]').forEach((input) => {
+            input.checked = input.value.toLowerCase() === String(sex || '').toLowerCase();
+        });
 
         const diag = userData.diag;
         diagnosis.value = diag;

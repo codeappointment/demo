@@ -17,7 +17,7 @@
     <meta property="og:url" content="https://oshudhlikho.com">
     <meta property="og:image"
         content="https://firebasestorage.googleapis.com/v0/b/prescription-f0a87.firebasestorage.app/o/preveiw.PNG?alt=media&token=dea62f14-5c7f-43e2-a396-e69e467349d1">
-    
+
     <script>
         window.investigations = <?php echo json_encode($investigations, 15, 512) ?>;
         window.brands = <?php echo json_encode($brands, 15, 512) ?>;
@@ -31,19 +31,13 @@
     <meta id="viewport" name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 
-    
+    <?php echo app('Illuminate\Foundation\Vite')(['resources/js/app.js', 'resources/js/adviceDatabase.js', 'resources/js/complaints.js', 'resources/js/dosesDatabase.js', 'resources/js/drugDatabase.js', 'resources/js/firebaseAuth.js', 'resources/js/firebaseUsers.js', 'resources/js/investigationDatabase.js', 'resources/js/prescription.js', 'resources/js/signin.js']); ?>
+    <?php echo app('Illuminate\Foundation\Vite')(['resources/css/prescription.css', 'resources/css/popup.css']); ?>
     
     
 
-    <?php echo app('Illuminate\Foundation\Vite')(['resources/js/app.js', 'resources/js/adviceDatabase.js', 'resources/js/complaints.js', 'resources/js/dosesDatabase.js', 'resources/js/drugDatabase.js', 'resources/js/firebaseAuth.js', 'resources/js/investigationDatabase.js', 'resources/js/signin.js']); ?>
-
     
-    <link rel="stylesheet" href="/build/assets/prescription.css?v=15">
-    <link rel="stylesheet" href="/build/assets/popup.css?v=15">
-
     
-    <script type="module" src="/build/assets/prescription.js?v=16"></script>
-    <script type="module" src="/build/assets/firebaseUsers.js?v=16"></script> 
 </head>
 
 <body data-nosnippet>
@@ -51,14 +45,15 @@
         <button class ="authBbtn", id = "signinBtn">Sign in</button>
 
     </div>
-    <button class ="print", id = "print">
-        Print
-    </button>
-    <button class ="download", id = "download">
-        Download
-    </button>
+    
+        <button class ="print", id = "print">
+            Print
+        </button>
+        <button class ="download", id = "download">
+            Download
+        </button>
 
-
+   
     <div class="headerController", id="headerController">
         <button class ="hideHeader", id = "hideHeader">
             Hide Header
@@ -76,12 +71,12 @@
             Save settings
         </button>
     </div>
-<button class ="saveTemplateBtn", id = "saveTemplateBtn">
-            Save Template
-        </button>
+    <button class ="saveTemplateBtn", id = "saveTemplateBtn">
+        Save Template
+    </button>
 
     <div class="savedHolder" id="savedHolder" style="visibility: hidden">
-        
+
         <strong class="templateListHeader">My Templates</strong>
         <div class="templateList" id="templateList">
             
@@ -135,18 +130,54 @@
         <div class="divider" id="divider"></div>
 
         <div class="patient-row">
-            <div class="field"><strong>Name:</strong> <span id="patientName" class="patient-name">Click to add
-                    patient
-                    name</span></div>
-            <div class="field"><strong>Age:</strong> <span id="age" class="age">Click to add age</span>
+            <div class="field patient-name-field"><strong>Name:</strong>
+                <input id="patientName" class="patient-name" type="text" aria-label="Patient name"
+                    placeholder="Patient name">
             </div>
-            <div class="field"><strong>Gender:</strong> <span id="gender" class="age">Click to add
-                    gender</span>
+            <div class="field age-field"><strong>Age:</strong>
+                <input id="age" class="age" type="number" min="0" step="1" inputmode="numeric"
+                    aria-label="Age">
+                <div class="age-unit-options" role="radiogroup" aria-label="Age unit">
+                    <label><input type="radio" name="ageUnit" value="D">D</label>
+                    <label><input type="radio" name="ageUnit" value="M">M</label>
+                    <label><input type="radio" name="ageUnit" value="Y" checked>Y</label>
+                </div>
             </div>
-            <div class="field"><strong>Date:</strong>
-                <div id="date" class="date">04/10/2025</div>
+            <div class="field weight-field"><strong>Weight:</strong>
+                <input id="weight" class="weight-input" type="number" min="0"
+                    inputmode="decimal" aria-label="Weight in kilograms">
+                <span class="weight-unit">kg</span>
+            </div>
+            <div class="field gender-field"><strong>Gender:</strong>
+                <div id="gender" class="gender-options" role="radiogroup" aria-label="Gender">
+                    <label><input type="radio" name="patientGender" value="Male">M</label>
+                    <label><input type="radio" name="patientGender" value="Female">F</label>
+                    <label><input type="radio" name="patientGender" value="Other">Other</label>
+                </div>
+            </div>
+            <div class="date-field"><strong>Date:</strong>
+                <button id="date" class="date" type="button" aria-haspopup="dialog"
+                    aria-controls="datePicker">04/10/2025</button>
             </div>
         </div>
+        <dialog id="datePicker" class="date-picker" aria-labelledby="datePickerTitle">
+            <h2 id="datePickerTitle">Edit prescription date</h2>
+            <div class="date-picker-fields">
+                <label for="dateDay">Day
+                    <select id="dateDay" size="7"></select>
+                </label>
+                <label for="dateMonth">Month
+                    <select id="dateMonth" size="7"></select>
+                </label>
+                <label for="dateYear">Year
+                    <select id="dateYear" size="7"></select>
+                </label>
+            </div>
+            <div class="date-picker-actions">
+                <button id="cancelDate" type="button">Cancel</button>
+                <button id="applyDate" type="button">Apply</button>
+            </div>
+        </dialog>
         <div class="phonefield" id="phonefield" type= "number"><strong>Patient's Phone:</strong> <input
                 id="phone" class="phone" placeholder="017********"></input></div>
         <div class="content">
@@ -163,6 +194,19 @@
                         <li>Fever for three days<span>&#xd7;</span></li>
                         <li>Caugh<span>&#xd7;</span></li>
                         <li>Nausea<span>&#xd7;</span></li>
+                    </ul>
+                </div>
+                <div class="cc-section past-history-section">
+                    <div class="sec-heading" id="pastHistoryHeading">Past History</div>
+                    <div class="cc-input">
+                        <input id="pastHistoryInput" class="ccinput" placeholder="Add past history..">
+                        <span id="addPastHistory" class="add-cc">+</span>
+                    </div>
+                    <ul class="bullet-list past-history-list" id="pastHistoryList"
+                        aria-labelledby="pastHistoryHeading">
+                        <li>DM<span>&#xd7;</span></li>
+                        <li>HTN<span>&#xd7;</span></li>
+                        <li>History of steroid<span>&#xd7;</span></li>
                     </ul>
                 </div>
                 <div class="obe-section">
@@ -202,7 +246,6 @@
                         <li><input type="checkbox" id="checkbox" name="checkbox">Serum Electrolyte</input></li>
                         <li><input type="checkbox" id="checkbox" name="checkbox">Fasting Blood Sugar</input></li>
                         <li><input type="checkbox" id="checkbox" name="checkbox">2HABF</input></li>
-                        <li><input type="checkbox" id="checkbox" name="checkbox">Lipit Profile</input></li>
                         <li><input type="checkbox" id="checkbox" name="checkbox">SGPT</input></li>
                         <li><input type="checkbox" id="checkbox" name="checkbox">SGOT</input></li>
                         <li><input type="checkbox" id="checkbox" name="checkbox">Urine R/E</input></li>

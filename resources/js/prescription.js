@@ -3,6 +3,12 @@
 const patientName = document.getElementById('patientName');
 const age = document.getElementById('age');
 const date = document.getElementById('date');
+const datePicker = document.getElementById('datePicker');
+const dateDay = document.getElementById('dateDay');
+const dateMonth = document.getElementById('dateMonth');
+const dateYear = document.getElementById('dateYear');
+const cancelDate = document.getElementById('cancelDate');
+const applyDate = document.getElementById('applyDate');
 
 // patient section
 const phonefield = document.getElementById('phonefield');
@@ -19,6 +25,9 @@ const ccitems = document.querySelectorAll('#ccList li');
 const ccinput = document.getElementById('ccinput');
 const addcc = document.getElementById('addcc');
 const ccsuggestionList = document.getElementById('ccsuggestionList');
+const pastHistoryList = document.getElementById('pastHistoryList');
+const pastHistoryInput = document.getElementById('pastHistoryInput');
+const addPastHistory = document.getElementById('addPastHistory');
 
 // OE list items
 const oelist = document.getElementById('oeList');
@@ -76,7 +85,79 @@ document.addEventListener('keydown', confirm);
 document.addEventListener('keydown', cancel);
 
 const currentDate = new Date();
-date.innerText = currentDate.toLocaleDateString('en-GB');
+date.innerText = formatPrescriptionDate(currentDate);
+
+const monthNames = Array.from({ length: 12 }, (_, index) =>
+    new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2025, index, 1))
+);
+
+monthNames.forEach((month, index) => {
+    dateMonth.add(new Option(month, String(index + 1)));
+});
+
+for (let year = 1900; year <= currentDate.getFullYear() + 20; year += 1) {
+    dateYear.add(new Option(String(year), String(year)));
+}
+
+function formatPrescriptionDate(value) {
+    return [
+        String(value.getDate()).padStart(2, '0'),
+        String(value.getMonth() + 1).padStart(2, '0'),
+        value.getFullYear()
+    ].join('/');
+}
+
+function getDateParts(value) {
+    const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+    if (!match) {
+        return new Date();
+    }
+
+    const [, day, month, year] = match;
+    const parsedDate = new Date(Number(year), Number(month) - 1, Number(day));
+    if (
+        parsedDate.getFullYear() !== Number(year) ||
+        parsedDate.getMonth() !== Number(month) - 1 ||
+        parsedDate.getDate() !== Number(day)
+    ) {
+        return new Date();
+    }
+
+    return parsedDate;
+}
+
+function updateDateDays(selectedDay) {
+    const year = Number(dateYear.value);
+    const month = Number(dateMonth.value);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const day = Math.min(selectedDay, daysInMonth);
+
+    dateDay.replaceChildren();
+    for (let value = 1; value <= daysInMonth; value += 1) {
+        dateDay.add(new Option(String(value).padStart(2, '0'), String(value)));
+    }
+    dateDay.value = String(day);
+}
+
+date.addEventListener('click', () => {
+    const selectedDate = getDateParts(date.innerText);
+    dateMonth.value = String(selectedDate.getMonth() + 1);
+    dateYear.value = String(selectedDate.getFullYear());
+    updateDateDays(selectedDate.getDate());
+    datePicker.showModal();
+});
+
+dateMonth.addEventListener('change', () => updateDateDays(Number(dateDay.value)));
+dateYear.addEventListener('change', () => updateDateDays(Number(dateDay.value)));
+cancelDate.addEventListener('click', () => datePicker.close());
+applyDate.addEventListener('click', () => {
+    date.innerText = formatPrescriptionDate(new Date(
+        Number(dateYear.value),
+        Number(dateMonth.value) - 1,
+        Number(dateDay.value)
+    ));
+    datePicker.close();
+});
 
 ccinput.addEventListener('input', () => {
 
@@ -88,6 +169,15 @@ ccinput.addEventListener('input', () => {
         resetActiveBtn(addcc);
     }
 
+});
+
+pastHistoryInput.addEventListener('input', () => {
+    if (pastHistoryInput.value !== '') {
+        addPastHistory.style.background = '#5ccf6b';
+        addPastHistory.innerText = '\u2794';
+    } else {
+        resetActiveBtn(addPastHistory);
+    }
 });
 
 oeinput.addEventListener('input', () => {
@@ -120,11 +210,23 @@ addcc.addEventListener('click', () => {
     resetActiveBtn(addcc)
 });
 
+addPastHistory.addEventListener('click', () => {
+    if (pastHistoryInput.value.trim() === '') return;
+    addtoListItems(pastHistoryInput.value, pastHistoryList, pastHistoryInput);
+    resetActiveBtn(addPastHistory);
+});
+
 cclist.addEventListener('click', function (e) {
     // Check if the clicked element is a SPAN
     if (e.target.tagName === "SPAN") {
         // Remove the parent <li> element
         e.target.parentElement.remove();
+    }
+});
+
+pastHistoryList.addEventListener('click', (event) => {
+    if (event.target.tagName === 'SPAN') {
+        event.target.parentElement.remove();
     }
 });
 
@@ -426,7 +528,7 @@ addAdvice.addEventListener('click', function (e) {
 
 
 function confirm(event) {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && !datePicker.open && event.target !== date) {
         addcc.style.background = '#d1d1d1'
         addoe.style.background = '#d1d1d1'
         addadv.style.background = '#d1d1d1'
@@ -436,6 +538,10 @@ function confirm(event) {
         if (ccinput.value.trim() !== '') {
             const newCCItem = ccinput.value;
             addtoListItems(newCCItem, cclist, ccinput);
+        }
+        if (pastHistoryInput.value.trim() !== '') {
+            addtoListItems(pastHistoryInput.value, pastHistoryList, pastHistoryInput);
+            resetActiveBtn(addPastHistory);
         }
         if (oeinput.value.trim() !== '') {
             const newOEItem = oeinput.value;
@@ -571,9 +677,9 @@ export function mobileDownload() {
 
                         // 5. Add image to PDF and trigger save
                         pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-                        const patientName = document.getElementById('patientName');
-                        const age = document.getElementById('age');
-                        const pdfName = patientName.innerText + ' ' + age.innerText;
+                        const ageUnit = document.querySelector('input[name="ageUnit"]:checked')?.value || 'Y';
+                        const ageLabel = age.value ? `${age.value} ${ageUnit}` : '';
+                        const pdfName = `${patientName.value} ${ageLabel}`.trim();
                         pdf.save(pdfName + '.pdf');
 
                         // 6. Restore button state
@@ -732,4 +838,3 @@ document.addEventListener('click', function (event) {
         dosesList.style.display = 'none';
     }
 });
-
