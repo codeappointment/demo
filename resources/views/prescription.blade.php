@@ -67,13 +67,27 @@
         <button class ="hideHeader", id = "hideHeader">
             Hide Header
         </button>
+        <button class ="hideComplaint", id = "hideComplaint">
+            Hide Complaint
+        </button>
         <div class="heihtHolder">
             <strong class ="headerHeight", id = "headerHeight">
                 Header height
+                <span class="heightValue" id="headerHeightValue">0 mm</span>
             </strong>
             <div class="heightController">
                 <button id="increase">&#9650;</button>
                 <button id="decrease">&#9660;</button>
+            </div>
+        </div>
+        <div class="heihtHolder">
+            <strong class ="complaintWidth", id = "complaintWidth">
+                Complaint width
+                <span class="heightValue" id="complaintWidthValue">0 mm</span>
+            </strong>
+            <div class="heightController">
+                <button id="increaseComplaintWidth">&#9650;</button>
+                <button id="decreaseComplaintWidth">&#9660;</button>
             </div>
         </div>
         <button class ="saveSetting", id = "saveSetting" style="visibility: hidden">
@@ -144,7 +158,7 @@
 
         <div class="divider" id="divider"></div>
 
-        <div class="patient-row">
+        <div class="patient-row" id="patientRow">
             <div class="field patient-name-field"><strong>Name:</strong>
                 <input id="patientName" class="patient-name" type="text" aria-label="Patient name"
                     placeholder="Patient name">

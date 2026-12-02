@@ -107,14 +107,24 @@ const loadingText = document.getElementById('loadingText');
 const divider = document.getElementById('divider');
 const hideHeader = document.getElementById('hideHeader');
 const prescriptionheader = document.getElementById('header');
+const patientRow = document.getElementById('patientRow');
 const headerHeightIncrease = document.getElementById('increase');
 const headerHeightDecrease = document.getElementById('decrease');
+const headerHeightLabel = document.getElementById('headerHeightValue');
 const saveSetting = document.getElementById('saveSetting');
 let loadedHeaderState = prescriptionheader.style.visibility || '';
 let loadedHeaderHeight = divider.style.marginTop || 0;
 let newHeaderState = 'visible';
 let newHeaderHeight = '0';
 let hidden = false;
+const hideComplaint = document.getElementById('hideComplaint');
+const leftColumn = document.querySelector('.column-left');
+const complaintWidthIncrease = document.getElementById('increaseComplaintWidth');
+const complaintWidthDecrease = document.getElementById('decreaseComplaintWidth');
+const complaintWidthLabel = document.getElementById('complaintWidthValue');
+let complaintHidden = false;
+let complaintWidthMm = leftColumn ? leftColumn.getBoundingClientRect().width * 25.4 / 96 : 0;
+let loadedComplaintWidth = complaintWidthMm;
 let isSignUp = false;
 
 setPersistence(auth, browserSessionPersistence);
@@ -239,6 +249,13 @@ async function getUserDocument(userID) {
 
             divider.style.visibility = loadedHeaderState;
             divider.style.marginTop = loadedHeaderHeight;
+            updateHeaderHeightLabel();
+
+            if (userData.complaintWidth) {
+                complaintWidthMm = Number(userData.complaintWidth);
+            }
+            applyComplaintWidth(complaintWidthMm);
+            loadedComplaintWidth = complaintWidthMm;
 
         } else {
             userDataExists = false;
@@ -872,6 +889,13 @@ hideHeader.addEventListener('click', () => {
     headerStateChangeObserver();
 });
 
+hideComplaint.addEventListener('click', () => {
+
+    complaintHidden = !complaintHidden;
+    leftColumn.style.visibility = complaintHidden ? 'hidden' : 'visible';
+    hideComplaint.innerText = complaintHidden ? 'Unhide Complaint' : 'Hide Complaint';
+});
+
 
 headerHeightIncrease.addEventListener('click', () => {
 
@@ -897,6 +921,18 @@ headerHeightDecrease.addEventListener('click', () => {
     headerHeightChangeObserver();
 });
 
+complaintWidthIncrease.addEventListener('click', () => {
+    complaintWidthMm += 1;
+    applyComplaintWidth(complaintWidthMm);
+    complaintWidthChangeObserver();
+});
+
+complaintWidthDecrease.addEventListener('click', () => {
+    complaintWidthMm = Math.max(1, complaintWidthMm - 1);
+    applyComplaintWidth(complaintWidthMm);
+    complaintWidthChangeObserver();
+});
+
 
 function headerStateChangeObserver() {
     const saveSetting = document.getElementById('saveSetting');
@@ -918,18 +954,58 @@ function headerHeightChangeObserver() {
     }
 
     newHeaderHeight = divider.style.marginTop;
+    updateHeaderHeightLabel();
     // console.log('height: ' + newHeaderHeight)
 }
+
+function getHeaderHeightMm() {
+    // 1mm = 96px / 25.4 in CSS
+    const headerHeightPx = prescriptionheader.offsetHeight;
+    const headerHeightMm = headerHeightPx * 25.4 / 96;
+    const extraMarginMm = parseFloat(divider.style.marginTop) || 0;
+    return Math.round(headerHeightMm + extraMarginMm);
+}
+
+function updateHeaderHeightLabel() {
+    if (!headerHeightLabel) return;
+    headerHeightLabel.innerText = `${getHeaderHeightMm()} mm`;
+}
+
+const headerResizeObserver = new ResizeObserver(() => updateHeaderHeightLabel());
+headerResizeObserver.observe(prescriptionheader);
+updateHeaderHeightLabel();
+
+function applyComplaintWidth(widthMm) {
+    if (!leftColumn) return;
+    // override the 40% max-width so the width can grow/shrink in mm
+    leftColumn.style.width = `${widthMm}mm`;
+    leftColumn.style.maxWidth = 'none';
+    leftColumn.style.flexShrink = '0';
+    if (complaintWidthLabel)
+        complaintWidthLabel.innerText = `${Math.round(widthMm)} mm`;
+}
+
+function complaintWidthChangeObserver() {
+    if (Math.round(loadedComplaintWidth) !== Math.round(complaintWidthMm)) {
+        saveSetting.style.visibility = 'visible'
+    } else {
+        saveSetting.style.visibility = 'hidden'
+    }
+}
+
+applyComplaintWidth(complaintWidthMm);
 
 function headerHideUnhide() {
     if (!hidden) {
         prescriptionheader.style.visibility = 'hidden'
         divider.style.visibility = 'hidden'
+        patientRow.style.visibility = 'hidden'
         hidden = true;
         hideHeader.innerText = 'Unhide header'
     } else {
         prescriptionheader.style.visibility = 'visible'
         divider.style.visibility = 'visible'
+        patientRow.style.visibility = 'visible'
         hidden = false
         hideHeader.innerText = 'Hide header'
     }
@@ -940,7 +1016,8 @@ saveSetting.addEventListener('click', () => {
         saveSetting.style.visibility = 'hidden'
         const headerData = {
             headerstate: newHeaderState,
-            headerHeight: newHeaderHeight
+            headerHeight: newHeaderHeight,
+            complaintWidth: Math.round(complaintWidthMm)
         }
 
         if (userDataExists)

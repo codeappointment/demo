@@ -628,7 +628,8 @@ body {
     /* border-radius: 2px; */
 }
 
-.hideHeader {
+.hideHeader,
+.hideComplaint {
     background: #078b19;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
     border: none;
@@ -639,7 +640,8 @@ body {
     border-radius: 6px;
 }
 
-.hideHeader:hover {
+.hideHeader:hover,
+.hideComplaint:hover {
     background: #0da722;
     cursor: pointer;
 }
@@ -661,9 +663,15 @@ body {
     border-radius: 8px;
 }
 
-.headerHeight {
+.headerHeight,
+.complaintWidth {
     padding: 10px;
-    color: #f0f2f5;
+    color: #ffffff;
+    text-align: center;
+}
+
+.heightValue {
+    display: block;
 }
 
 .heightController {
