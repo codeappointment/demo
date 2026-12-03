@@ -9,6 +9,18 @@
     .login-container {
         min-width: 80%;
     }
+
+    .deleteAlert {
+        padding: 20px;
+    }
+
+    .deleteAlert .button-holder {
+        gap: 8px;
+    }
+
+    .deleteAlert .button-holder button {
+        padding: 10px 8px;
+    }
 }
 
 .my-Popup {
@@ -101,16 +113,38 @@ dialog::backdrop {
 }
 
 .deleteAlert {
+    box-sizing: border-box;
     border: none;
     border-radius: 10px;
     background: #fdd3d3;
     padding: 30px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     width: 295px;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
     border: solid black 1px;
     border-radius: 8px;
     text-align: center;
     align-items: center;
+}
+
+.deleteAlert .button-holder {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.deleteAlert .button-holder button {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.deleteAlert .cancel-button {
+    margin-right: 0;
+    text-align: center;
 }
 
 .deleteBtn {

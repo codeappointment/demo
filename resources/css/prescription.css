@@ -650,8 +650,16 @@ body {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: fit-content;
+    width: 150px;
     position: fixed;
+}
+
+.headerController > .hideHeader,
+.headerController > .hideComplaint,
+.headerController > .heihtHolder {
+    box-sizing: border-box;
+    width: 100%;
+    margin-left: 0;
 }
 
 .heihtHolder {
@@ -665,13 +673,17 @@ body {
 
 .headerHeight,
 .complaintWidth {
-    padding: 10px;
+    display: flex;
+    padding: 3px;
     color: #ffffff;
     text-align: center;
+    justify-content: center;
+    font-size: 14px;
 }
 
 .heightValue {
     display: block;
+    color: yellow;
 }
 
 .heightController {
@@ -1263,6 +1275,7 @@ body {
     position: fixed;
     top: 260px;
     left: 5px;
+    width: 150px;
     max-width: 150px;
 }
 
@@ -1301,6 +1314,8 @@ body {
     margin-top: 4px;
     padding: 4px 2px;
     border-radius: 4px;
+    box-sizing: border-box;
+    width: 100%;
 }
 
 .searchBtn:hover {
