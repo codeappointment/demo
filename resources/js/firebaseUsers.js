@@ -112,17 +112,19 @@ const headerHeightIncrease = document.getElementById('increase');
 const headerHeightDecrease = document.getElementById('decrease');
 const headerHeightLabel = document.getElementById('headerHeightValue');
 const saveSetting = document.getElementById('saveSetting');
-let loadedHeaderState = prescriptionheader.style.visibility || '';
-let loadedHeaderHeight = divider.style.marginTop || 0;
-let newHeaderState = 'visible';
-let newHeaderHeight = '0';
+let loadedHeaderState = prescriptionheader.style.visibility || 'visible';
+let loadedHeaderHeight = divider.style.marginTop || '0';
+let newHeaderState = loadedHeaderState;
+let newHeaderHeight = loadedHeaderHeight;
 let hidden = false;
 const hideComplaint = document.getElementById('hideComplaint');
 const leftColumn = document.querySelector('.column-left');
 const complaintWidthIncrease = document.getElementById('increaseComplaintWidth');
 const complaintWidthDecrease = document.getElementById('decreaseComplaintWidth');
 const complaintWidthLabel = document.getElementById('complaintWidthValue');
-let complaintHidden = false;
+let loadedComplaintState = leftColumn.style.visibility || 'visible';
+let newComplaintState = loadedComplaintState;
+let complaintHidden = loadedComplaintState === 'hidden';
 let complaintWidthMm = leftColumn ? leftColumn.getBoundingClientRect().width * 25.4 / 96 : 0;
 let loadedComplaintWidth = complaintWidthMm;
 let isSignUp = false;
@@ -237,6 +239,7 @@ async function getUserDocument(userID) {
 
             loadedHeaderState = userData.headerstate || 'visible';
             loadedHeaderHeight = userData.headerHeight || 0;
+            newHeaderState = loadedHeaderState;
 
             if (loadedHeaderState === 'visible') {
                 hidden = true;
@@ -249,7 +252,15 @@ async function getUserDocument(userID) {
 
             divider.style.visibility = loadedHeaderState;
             divider.style.marginTop = loadedHeaderHeight;
+            newHeaderHeight = divider.style.marginTop || '0';
+            loadedHeaderHeight = newHeaderHeight;
             updateHeaderHeightLabel();
+
+            loadedComplaintState = userData.complaintState === 'hidden' ? 'hidden' : 'visible';
+            newComplaintState = loadedComplaintState;
+            complaintHidden = loadedComplaintState === 'hidden';
+            leftColumn.style.visibility = loadedComplaintState;
+            hideComplaint.innerText = complaintHidden ? 'Unhide Complaint' : 'Hide Complaint';
 
             if (userData.complaintWidth) {
                 complaintWidthMm = Number(userData.complaintWidth);
@@ -899,8 +910,6 @@ let increased = false;
 hideHeader.addEventListener('click', () => {
 
     headerHideUnhide();
-
-    newHeaderState = prescriptionheader.style.visibility;
     headerStateChangeObserver();
 });
 
@@ -909,6 +918,7 @@ hideComplaint.addEventListener('click', () => {
     complaintHidden = !complaintHidden;
     leftColumn.style.visibility = complaintHidden ? 'hidden' : 'visible';
     hideComplaint.innerText = complaintHidden ? 'Unhide Complaint' : 'Hide Complaint';
+    complaintStateChangeObserver();
 });
 
 
@@ -920,7 +930,6 @@ headerHeightIncrease.addEventListener('click', () => {
     // 2. Increment and apply back with the unit
     divider.style.marginTop = `${++currentHeight}mm`;
 
-    newHeaderHeight = divider.style.marginTop || 0;
     headerHeightChangeObserver();
 });
 
@@ -932,7 +941,6 @@ headerHeightDecrease.addEventListener('click', () => {
     // 2. Increment and apply back with the unit
     divider.style.marginTop = `${--currentHeight}mm`;
 
-    newHeaderHeight = divider.style.marginTop || 0;
     headerHeightChangeObserver();
 });
 
@@ -950,27 +958,14 @@ complaintWidthDecrease.addEventListener('click', () => {
 
 
 function headerStateChangeObserver() {
-    const saveSetting = document.getElementById('saveSetting');
-    if (loadedHeaderState !== newHeaderState) {
-        saveSetting.style.visibility = 'visible'
-    } else {
-        saveSetting.style.visibility = 'hidden'
-    }
-    newHeaderState = prescriptionheader.style.visibility;
-    // console.log('hidden state: ' + newHeaderState)
+    newHeaderState = prescriptionheader.style.visibility || 'visible';
+    updateSaveSettingVisibility();
 }
 
 function headerHeightChangeObserver() {
-
-    if (loadedHeaderHeight !== newHeaderHeight) {
-        saveSetting.style.visibility = 'visible'
-    } else {
-        saveSetting.style.visibility = 'hidden'
-    }
-
-    newHeaderHeight = divider.style.marginTop;
+    newHeaderHeight = divider.style.marginTop || '0';
     updateHeaderHeightLabel();
-    // console.log('height: ' + newHeaderHeight)
+    updateSaveSettingVisibility();
 }
 
 function getHeaderHeightMm() {
@@ -1001,11 +996,21 @@ function applyComplaintWidth(widthMm) {
 }
 
 function complaintWidthChangeObserver() {
-    if (Math.round(loadedComplaintWidth) !== Math.round(complaintWidthMm)) {
-        saveSetting.style.visibility = 'visible'
-    } else {
-        saveSetting.style.visibility = 'hidden'
-    }
+    updateSaveSettingVisibility();
+}
+
+function complaintStateChangeObserver() {
+    newComplaintState = leftColumn.style.visibility || 'visible';
+    updateSaveSettingVisibility();
+}
+
+function updateSaveSettingVisibility() {
+    const hasChanges = loadedHeaderState !== newHeaderState
+        || loadedHeaderHeight !== newHeaderHeight
+        || loadedComplaintState !== newComplaintState
+        || Math.round(loadedComplaintWidth) !== Math.round(complaintWidthMm);
+
+    saveSetting.style.visibility = hasChanges ? 'visible' : 'hidden';
 }
 
 applyComplaintWidth(complaintWidthMm);
@@ -1028,18 +1033,26 @@ function headerHideUnhide() {
 
 saveSetting.addEventListener('click', () => {
     if (auth.currentUser) {
-        saveSetting.style.visibility = 'hidden'
         const headerData = {
             headerstate: newHeaderState,
             headerHeight: newHeaderHeight,
-            complaintWidth: Math.round(complaintWidthMm)
+            complaintWidth: Math.round(complaintWidthMm),
+            complaintState: newComplaintState
         }
 
-        if (userDataExists)
-            updateDoc(documentReference, headerData).then(() => {
-
-                // console.log('setting saved');
-            });
+        saveSetting.disabled = true;
+        updateDoc(documentReference, headerData).then(() => {
+            loadedHeaderState = headerData.headerstate;
+            loadedHeaderHeight = headerData.headerHeight;
+            loadedComplaintWidth = headerData.complaintWidth;
+            loadedComplaintState = headerData.complaintState;
+            saveSetting.disabled = false;
+            updateSaveSettingVisibility();
+        }).catch((error) => {
+            console.error('Error saving settings:', error);
+            saveSetting.disabled = false;
+            updateSaveSettingVisibility();
+        });
     } else { alertModal.showModal() }
 })
 
