@@ -25,6 +25,8 @@ const ccitems = document.querySelectorAll('#ccList li');
 const ccinput = document.getElementById('ccinput');
 const addcc = document.getElementById('addcc');
 const ccsuggestionList = document.getElementById('ccsuggestionList');
+
+//past history items
 const pastHistoryList = document.getElementById('pastHistoryList');
 const pastHistoryInput = document.getElementById('pastHistoryInput');
 const addPastHistory = document.getElementById('addPastHistory');
@@ -240,11 +242,28 @@ addoe.addEventListener('click', () => {
 });
 
 oelist.addEventListener('click', function (e) {
+    if (e.target instanceof HTMLInputElement && e.target.classList.contains('oeinput')) {
+        updateOEFieldVisibility(e.target);
+    }
+
     // Check if the clicked element is a SPAN
     if (e.target.tagName === "SPAN") {
         // Remove the parent <li> element
         e.target.parentElement.remove();
         e.target.childElement.remove();
+    }
+});
+
+function updateOEFieldVisibility(input) {
+    const listItem = input.closest('#oeList li');
+    if (!listItem) return;
+    listItem.classList.toggle('oe-field-empty', input.value.trim() === '');
+}
+
+oelist.querySelectorAll('li input.oeinput').forEach(updateOEFieldVisibility);
+oelist.addEventListener('input', (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.classList.contains('oeinput')) {
+        updateOEFieldVisibility(event.target);
     }
 });
 
@@ -576,11 +595,11 @@ function cancel(event) {
 function addtoListItems(eliment, targetList, targetInput) {
     const items = document.createElement('li');
     items.textContent = eliment;
-   
+
     let span = document.createElement('span')
     span.innerHTML = "\u00d7"
     items.appendChild(span);
-    targetInput.value = ''; 
+    targetInput.value = '';
     targetList.prepend(items);
     ccsuggestionList.style.display = 'none'
     invsuggestionList.style.display = 'none'
@@ -638,99 +657,150 @@ const isMobile = /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(
 );
 
 
-mobileDownload();
-export function mobileDownload() {
-    document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('prescription:download', async (event) => {
+    const downloaded = await downloadPrescriptionPdf();
+    event.detail.onComplete(downloaded);
+});
 
-        if (downloadBtn) {
-            downloadBtn.addEventListener('click', () => {
-                if (phone.value !== '') {
-                    mobileDesktopView();
+export async function downloadPrescriptionPdf() {
+    const originalText = downloadBtn.textContent.trim();
+    downloadBtn.innerText = "Generating PDF...";
+    downloadBtn.disabled = true;
 
-                    togglePrint();
-                    // 1. Visual feedback (Optional: Change button text while processing)
-                    downloadBtn.innerText = "Generating PDF...";
-                    downloadBtn.disabled = true;
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    const originalViewport = viewportMeta ? viewportMeta.getAttribute('content') : null;
 
-                    // 2. Options for high-quality rendering
-                    const options = {
-                        scale: 2,             // Sharpens text and images (retina quality)
-                        useCORS: true,        // Allows loading external assets/images if any
-                        logging: false        // Turns off console spam
-                    };
+    mobileDesktopView();
+    const restorePrintLayout = togglePrint();
 
-                    // 3. Render HTML to Canvas
-                    html2canvas(element, options).then((canvas) => {
-                        const imgData = canvas.toDataURL('image/png');
-
-                        // 4. Initialize jsPDF (A4 Portrait, measurements in millimeters)
-                        const { jsPDF } = window.jspdf;
-                        const pdf = new jsPDF('p', 'mm', 'a4');
-
-                        // A4 dimensions
-                        const pdfWidth = 210;
-                        const pdfHeight = 297;
-
-                        // Calculate responsive height keeping aspect ratio intact
-                        const imgWidth = pdfWidth;
-                        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-                        // 5. Add image to PDF and trigger save
-                        pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-                        const ageUnit = document.querySelector('input[name="ageUnit"]:checked')?.value || 'Y';
-                        const ageLabel = age.value ? `${age.value} ${ageUnit}` : '';
-                        const pdfName = `${patientName.value} ${ageLabel}`.trim();
-                        pdf.save(pdfName + '.pdf');
-
-                        // 6. Restore button state
-                        downloadBtn.innerText = "Download Prescription PDF";
-                        downloadBtn.disabled = false;
-                        // window.location.reload();
-                    }).catch((error) => {
-                        console.error("PDF generation failed:", error);
-                        downloadBtn.innerText = "Download Failed";
-                        downloadBtn.disabled = false;
-                    });
-                } else {
-                    phone.classList.add('has-error')
-                }
-            });
+    const restorePage = () => {
+        restorePrintLayout();
+        if (viewportMeta && originalViewport !== null) {
+            viewportMeta.setAttribute('content', originalViewport);
         }
+        downloadBtn.disabled = false;
+        downloadBtn.innerText = originalText;
+    };
 
-    });
+    const options = {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+    };
 
+    let failed = false;
+
+    try {
+        const canvas = await html2canvas(element, options);
+        const imgData = canvas.toDataURL('image/jpeg', 0.92);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = 210;
+        const pdfHeight = 297;
+        const ratio = Math.min(pdfWidth / canvas.width, pdfHeight / canvas.height);
+        const imgWidth = canvas.width * ratio;
+        const imgHeight = canvas.height * ratio;
+        const imgX = (pdfWidth - imgWidth) / 2;
+
+        pdf.addImage(imgData, 'JPEG', imgX, 0, imgWidth, imgHeight, undefined, 'FAST');
+        const ageUnit = document.querySelector('input[name="ageUnit"]:checked')?.value || 'Y';
+        const ageLabel = age.value ? `${age.value} ${ageUnit}` : '';
+        const pdfName = sanitizeFileName(`${patientName.value} ${ageLabel}`.trim());
+        pdf.save(pdfName + '.pdf');
+        return true;
+    } catch (error) {
+        failed = true;
+        console.error("PDF generation failed:", error);
+        return false;
+    } finally {
+        restorePage();
+        if (failed) {
+            downloadBtn.innerText = "Download Failed";
+            setTimeout(() => {
+                downloadBtn.innerText = originalText;
+            }, 3000);
+        }
+    }
+}
+
+function sanitizeFileName(name) {
+    const cleaned = (name || '')
+        .replace(/[\\/:*?"<>|]/g, '-')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80);
+
+    if (cleaned !== '') return cleaned;
+
+    const now = new Date();
+    const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return `Prescription ${stamp}`;
 }
 
 function togglePrint() {
-    // download.style.display = 'none'
+    const originalStyles = new Map();
 
-    phonefield.style.display = 'none'
-    ccinput.style.display = 'none'
-    cclist.style.background = 'none'
-    addcc.style.display = 'none'
+    const setStyle = (el, property, value) => {
+        if (!el) return;
+        if (!originalStyles.has(el)) {
+            originalStyles.set(el, el.style.cssText);
+        }
+        el.style[property] = value;
+    };
 
-    oeinput.style.display = 'none'
-    oelist.style.background = 'none'
-    addoe.style.display = 'none'
+    // Call the function when needed (e.g., on form submit or button click)
 
-    advinput.style.display = 'none'
-    addadv.style.display = 'none'
-    adviceList.style.background = 'none'
+    const ageField = document.querySelector('.age-field');
+    const ageValue = document.getElementById('age').value;
+    const selectedUnit = document.querySelector('input[name="ageUnit"]:checked')?.value || '';
 
-    adviceInput.style.display = 'none'
-    addAdvice.style.display = 'none'
-    investigationList.style.background = 'none'
+    if (ageValue) {
+        ageField.innerHTML = `<strong>Age:</strong> ${ageValue}${selectedUnit}`;
+    }
 
-    const additionalHeader = document.getElementById('additionalHeader')
-    additionalHeader.style.background = 'none'
-    additionalHeader.style.border = 'none'
+    const genderField = document.querySelector('.gender-field');
+    const genderUnit = document.querySelector('input[name="patientGender"]:checked')?.value || '';
 
-    addDrug.style.display = 'none'
-    const durgInputLayout = document.getElementById('durgInputLayout')
-    durgInputLayout.style.display = 'none'
-    const rxList = document.getElementById('rxList')
-    rxList.style.background = 'none'
-    adviceSiggestionList.style.background = 'none'
+    genderField.innerHTML = `<strong>Gender:</strong>${genderUnit}`;
+
+    setStyle(phonefield, 'display', 'none');
+    setStyle(ccinput, 'display', 'none');
+    setStyle(cclist, 'background', 'none');
+    setStyle(addcc, 'display', 'none');
+
+    setStyle(pastHistoryInput, 'display', 'none');
+    setStyle(pastHistoryList, 'background', 'none');
+    setStyle(addPastHistory, 'display', 'none');
+
+    setStyle(oeinput, 'display', 'none');
+    setStyle(oelist, 'background', 'none');
+    setStyle(addoe, 'display', 'none');
+    oelist.querySelectorAll('li').forEach((listItem) => {
+        const field = listItem.querySelector('input.oeinput');
+        if (field && field.value.trim() === '') {
+            setStyle(listItem, 'display', 'none');
+        }
+    });
+
+    setStyle(advinput, 'display', 'none');
+    setStyle(addadv, 'display', 'none');
+    setStyle(adviceList, 'background', 'none');
+
+    setStyle(adviceInput, 'display', 'none');
+    setStyle(addAdvice, 'display', 'none');
+    setStyle(investigationList, 'background', 'none');
+
+    const additionalHeader = document.getElementById('additionalHeader');
+    setStyle(additionalHeader, 'background', 'none');
+    setStyle(additionalHeader, 'border', 'none');
+
+    setStyle(addDrug, 'display', 'none');
+    const durgInputLayout = document.getElementById('durgInputLayout');
+    setStyle(durgInputLayout, 'display', 'none');
+    const rxList = document.getElementById('rxList');
+    setStyle(rxList, 'background', 'none');
+    setStyle(adviceSiggestionList, 'background', 'none');
 
     // Get all span elements on the page
     const spans = document.querySelectorAll('span');
@@ -738,21 +808,24 @@ function togglePrint() {
     spans.forEach(span => {
         // Check if the text inside matches the '×' close symbol
         if (span.textContent === '×') {
-            span.style.display = 'none';
+            setStyle(span, 'display', 'none');
         }
     });
 
     const inputs = document.querySelectorAll('input');
 
-    // Example: Hide all checkboxes
     inputs.forEach(input => {
         if (input.value.trim() === '') {
-            input.style.display = 'none';
+            setStyle(input, 'display', 'none');
         } else {
-            input.style.border = 'none';
+            setStyle(input, 'border', 'none');
         }
     });
 
+    const weightInput = document.getElementById('weight');
+    if (weightInput instanceof HTMLInputElement && weightInput.value) {
+        setStyle(weightInput, 'width', `${weightInput.value.length}ch`);
+    }
 
     const checkboxs = document.querySelectorAll('input');
 
@@ -762,12 +835,18 @@ function togglePrint() {
         if (input.type === 'checkbox') {
             // If it's a checkbox and it is NOT checked, hide the entire li
             if (!input.checked) {
-                listItem.style.display = 'none';
+                setStyle(listItem, 'display', 'none');
             } else {
-                input.style.display = 'none'
+                setStyle(input, 'display', 'none');
             }
         }
     });
+
+    return () => {
+        originalStyles.forEach((cssText, el) => {
+            el.style.cssText = cssText;
+        });
+    };
 }
 
 // prevent cltr+P

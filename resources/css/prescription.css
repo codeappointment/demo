@@ -1261,7 +1261,7 @@ body {
     display: flex;
     flex-direction: column;
     position: fixed;
-    top: 200px;
+    top: 260px;
     left: 5px;
     max-width: 150px;
 }
@@ -1471,6 +1471,39 @@ body {
         display: none;
     }
 
+    /* Hide the input boxes but keep the typed values visible when printing */
+    .patient-row input {
+        display: inline-block !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #000 !important;
+    }
+
+    .patient-row input::placeholder {
+        color: transparent !important;
+    }
+
+    .patient-row input[type="number"] {
+        appearance: textfield !important;
+        -moz-appearance: textfield !important;
+    }
+
+    .patient-row input[type="number"]::-webkit-outer-spin-button,
+    .patient-row input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none !important;
+        display: none !important;
+        margin: 0;
+    }
+
+    .age-unit-options,
+    .gender-options {
+        display: none !important;
+    }
+
     .content {
         page-break-inside: avoid;
         display: flex !important;
@@ -1509,6 +1542,14 @@ body {
 
     li:has(input[type="checkbox"]:not(:checked)) {
         display: none !important;
+    }
+
+    .oe-field-empty {
+        display: none !important;
+    }
+
+    #diagnosis::placeholder {
+        color: transparent !important;
     }
 
     li input[type="checkbox"] {

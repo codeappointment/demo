@@ -679,15 +679,17 @@ function createUpdateData(field, value) {
 
 }
 
-downloadBtn.addEventListener('click', () => {
-    const phoneNumber = phone.value;
-    if (phoneNumber !== '') {
-        savedPrescription(phoneNumber);
-    } else {
+downloadBtn.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (phone.value.trim() === '') {
         phone.classList.add('has-error')
+        return;
     }
 
-});
+    resetAlert('download');
+}, true);
 
 phone.addEventListener('input', () => {
     phone.classList.remove('has-error')
@@ -700,7 +702,14 @@ searchInput.addEventListener('input', () => {
 });
 
 
-function savedPrescription(phoneNumber) {
+function savedPrescription(phoneNumber, { reload = false } = {}) {
+
+    // Printing and downloading should work without an account. Only signed-in
+    // users have a docID, so skip the EMR save instead of writing `undefined`
+    // to Firestore (which used to throw on every download).
+    if (!auth.currentUser || !userID) {
+        return Promise.resolve(false);
+    }
 
     const currentTimeMillis = `${Date.now()}` // Date.now().toString();
     const prescriptionReference = doc(db, 'prescription', currentTimeMillis);
@@ -717,12 +726,12 @@ function savedPrescription(phoneNumber) {
     const oeitemTexts = Array.from(oeItems).map(li => {
         const label = li.childNodes[0].textContent.trim();
         const input = li.querySelector('.oeinput');
-
-        // If there is an input box, grab its value; otherwise just get the label
         const value = input ? input.value.trim() : '';
 
+        if (input && !value) return '';
+
         return `${label} ${value}`.trim();
-    });
+    }).filter(Boolean);
 
     const invitems = document.querySelectorAll('#advList li');
 
@@ -774,7 +783,7 @@ function savedPrescription(phoneNumber) {
         gen: gender.querySelector('input[name="patientGender"]:checked')?.value || '',
         dat: date.innerText,
         cc: ccitemTexts,
-        pastHistory: getPastHistoryItems(),
+        past: getPastHistoryItems(),
         oe: oeitemTexts,
         inv: invitemTexts,
         diag: diagnosis.value,
@@ -782,10 +791,16 @@ function savedPrescription(phoneNumber) {
         adv: advItemTexts,
     }
 
-    setDoc(prescriptionReference, prescriptionData).then(() => {
-        showSuccessToast('Prescription saved')
-        window.location.reload()
-    })
+    return setDoc(prescriptionReference, prescriptionData)
+        .then(() => {
+            showSuccessToast('Prescription saved');
+            if (reload) window.location.reload();
+            return true;
+        })
+        .catch((error) => {
+            console.error("Error saving prescription: ", error);
+            return false;
+        });
 }
 
 
@@ -847,7 +862,7 @@ function saveTemplate(templateName) {
         rx: rxitemTexts,
         adv: advItemTexts,
         cc: ccitemTexts,
-        pastHistory: getPastHistoryItems(),
+        past: getPastHistoryItems(),
     }
 
     dialog.close();
@@ -1121,19 +1136,19 @@ printBtn.addEventListener('click', () => {
     const phoneNumber = phone.value;
     if (phoneNumber !== '') {
         // const oldTitle = document.title;
-        resetAlert();
+        resetAlert('print');
     } else {
         phone.classList.add('has-error')
     }
 
 });
 
-function resetAlert() {
+function resetAlert(action = 'print') {
     const deleteAlert = document.getElementById('deleteAlert');
     const labelText = document.getElementById('labelText');
     const cancelDel = document.getElementById('cancelDel');
     const deleteBtn = document.getElementById('deleteBtn');
-    deleteBtn.innerText = 'Save and Print'
+    deleteBtn.innerText = action === 'download' ? 'Save and Download' : 'Save and Print';
 
     labelText.innerHTML = 'This will save the prescription and reset the page for next patient';
     deleteAlert.showModal();
@@ -1141,8 +1156,22 @@ function resetAlert() {
     deleteBtn.onclick = () => {
         const phoneNumber = phone.value;
         deleteAlert.close();
+
+        if (action === 'download') {
+            document.dispatchEvent(new CustomEvent('prescription:download', {
+                detail: {
+                    onComplete: (downloaded) => {
+                        if (downloaded) {
+                            savedPrescription(phoneNumber, { reload: true });
+                        }
+                    }
+                }
+            }));
+            return;
+        }
+
         window.print();
-        savedPrescription(phoneNumber);
+        savedPrescription(phoneNumber, { reload: true });
     };
     cancelDel.onclick = () => {
         deleteAlert.close();
@@ -1196,7 +1225,7 @@ async function getTemplateData(timesmap) {
         const inv = userData.inv;
         const adv = userData.adv;
         const cc = userData.cc;
-        setPastHistory(userData.pastHistory || []);
+        setPastHistory(userData.past || []);
         getFormattedRxList(rx, false);
         getformattedInvestigationList(inv, false);
         getformattedAdviceList(adv, false);
@@ -1221,7 +1250,7 @@ async function getSavedPrescription(timesmap) {
         const adv = userData.adv;
         const cc = userData.cc;
         const oe = userData.oe;
-        setPastHistory(userData.pastHistory || []);
+        setPastHistory(userData.past || []);
 
         const dates = userData.dat;
         date.innerText = dates;
