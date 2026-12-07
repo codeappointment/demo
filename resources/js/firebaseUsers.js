@@ -1278,6 +1278,10 @@ async function getSavedPrescription(timesmap) {
             input.checked = input.value.toLowerCase() === String(sex || '').toLowerCase();
         });
 
+        if (typeof window.refreshPatientFieldDisplays === 'function') {
+            window.refreshPatientFieldDisplays();
+        }
+
         const diag = userData.diag;
         diagnosis.value = diag;
 

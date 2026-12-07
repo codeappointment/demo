@@ -57,21 +57,24 @@
         padding: 0.6rem;
     }
 
-    /* Wrap patient details into compact rows on narrow screens. */
+    /* Keep patient details on one scrollable line on narrow screens. */
     body .patient-row {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 12px;
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 8px;
         margin-bottom: 20px;
         background: #f8f9fa;
         padding: 10px;
         border-radius: 6px;
+        overflow-x: auto;
     }
 
     body .patient-row .field,
     .patient-row .date-field {
         display: flex;
         align-items: center;
+        flex: 0 0 auto;
         min-width: 0;
         gap: 4px;
         font-size: 0.85rem;
@@ -738,7 +741,41 @@ body {
     width: 7ch;
 }
 
+.patient-edit-trigger {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #808080;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.patient-collapsed-value {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.patient-row [hidden] {
+    display: none !important;
+}
+
+.patient-print-value {
+    display: none;
+}
+
 .age-unit-options {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.gender-options {
     display: flex;
     align-items: center;
     white-space: nowrap;
@@ -1323,6 +1360,15 @@ body {
     cursor: pointer;
 }
 
+@media screen and (max-width: 600px) {
+    body .patient-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        overflow-x: visible;
+    }
+}
+
 /* Print styles */
 
 @media print {
@@ -1480,6 +1526,10 @@ body {
     .patient-row {
 
         font-family: kalpurush, 'Times New Roman', Times, serif;
+    }
+
+    .patient-edit-trigger {
+        display: none !important;
     }
 
     .phonefield {

@@ -33,11 +33,11 @@
     @vite(['resources/js/app.js', 'resources/js/adviceDatabase.js', 'resources/js/complaints.js', 'resources/js/dosesDatabase.js', 'resources/js/drugDatabase.js', 'resources/js/firebaseAuth.js', 'resources/js/firebaseUsers.js', 'resources/js/investigationDatabase.js', 'resources/js/prescription.js', 'resources/js/signin.js'])
     @vite(['resources/css/prescription.css', 'resources/css/popup.css'])
     {{-- css stylesheet --}}
-    {{-- <link rel="stylesheet" href="/build/assets/prescription.css?v=20">
-    <link rel="stylesheet" href="/build/assets/popup.css?v=15"> --}}
+    <link rel="stylesheet" href="/build/assets/prescription.css?v=20">
+    <link rel="stylesheet" href="/build/assets/popup.css?v=15">
 
     {{-- js stylesheet --}}
-    {{-- <script type="module" src="/build/assets/firebaseUsers.js?v=25"></script>
+    <script type="module" src="/build/assets/firebaseUsers.js?v=25"></script>
     <script type="module" src="/build/assets/js/app.js?v=16"></script>
     <script type="module" src="/build/assets/js/adviceDatabase.js?v=16"></script>
     <script type="module" src="/build/assets/js/complaints.js?v=16"></script>
@@ -45,7 +45,8 @@
     <script type="module" src="/build/assets/js/drugDatabase.js?v=16"></script>
     <script type="module" src="/build/assets/js/firebaseAuth.js?v=16"></script>
     <script type="module" src="/build/assets/js/investigationDatabase.js?v=16"></script>
-    <script type="module" src="/build/assets/js/signin.js?v=16"></script>  --}}
+    <script type="module" src="/build/assets/js/signin.js?v=16"></script>
+
 </head>
 
 <body data-nosnippet>
@@ -159,29 +160,42 @@
 
         <div class="patient-row" id="patientRow">
             <div class="field patient-name-field"><strong>Name:</strong>
+                <button class="patient-edit-trigger" type="button" aria-controls="patientName">Click here</button>
                 <input id="patientName" class="patient-name" type="text" aria-label="Patient name"
-                    placeholder="Patient name">
+                    placeholder="Patient name" hidden>
+                <button class="patient-collapsed-value name-value" type="button" aria-controls="patientName"
+                    hidden></button>
             </div>
             <div class="field age-field"><strong>Age:</strong>
+                <button class="patient-edit-trigger" type="button" aria-controls="age ageUnitOptions">Click here</button>
                 <input id="age" class="age" type="number" min="0" step="1" inputmode="numeric"
-                    aria-label="Age">
-                <div class="age-unit-options" role="radiogroup" aria-label="Age unit">
+                    aria-label="Age" hidden>
+                <div class="age-unit-options" id="ageUnitOptions" role="radiogroup" aria-label="Age unit" hidden>
                     <label><input type="radio" name="ageUnit" value="D">D</label>
                     <label><input type="radio" name="ageUnit" value="M">M</label>
                     <label><input type="radio" name="ageUnit" value="Y" checked>Y</label>
                 </div>
+                <button class="patient-collapsed-value age-value" type="button"
+                    aria-controls="age ageUnitOptions" hidden></button>
             </div>
             <div class="field weight-field"><strong>Weight:</strong>
+                <button class="patient-edit-trigger" type="button" aria-controls="weight weightUnit">Click here</button>
                 <input id="weight" class="weight-input" type="number" min="0"
-                    inputmode="decimal" aria-label="Weight in kilograms">
-                <span class="weight-unit">kg</span>
+                    inputmode="decimal" aria-label="Weight in kilograms" hidden>
+                <span class="weight-unit" id="weightUnit" hidden>kg</span>
+                <button class="patient-collapsed-value weight-value" type="button"
+                    aria-controls="weight weightUnit" hidden></button>
             </div>
             <div class="field gender-field"><strong>Gender:</strong>
-                <div id="gender" class="gender-options" role="radiogroup" aria-label="Gender">
+                <button class="patient-edit-trigger" type="button" aria-controls="gender">Click here</button>
+                <div id="gender" class="gender-options" role="radiogroup" aria-label="Gender" hidden>
                     <label><input type="radio" name="patientGender" value="Male">M</label>
                     <label><input type="radio" name="patientGender" value="Female">F</label>
                     <label><input type="radio" name="patientGender" value="Other">Other</label>
                 </div>
+                <button class="patient-collapsed-value gender-value" type="button" aria-controls="gender"
+                    hidden></button>
+                <span class="patient-print-value gender-print-value" aria-hidden="true"></span>
             </div>
             <div class="date-field"><strong>Date:</strong>
                 <button id="date" class="date" type="button" aria-haspopup="dialog"

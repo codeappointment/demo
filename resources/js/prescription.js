@@ -2,6 +2,123 @@
 // header left section
 const patientName = document.getElementById('patientName');
 const age = document.getElementById('age');
+const patientNameField = document.querySelector('.patient-name-field');
+const patientNameTrigger = patientNameField.querySelector('.patient-edit-trigger');
+const patientNameValue = patientNameField.querySelector('.name-value');
+const ageField = document.querySelector('.age-field');
+const ageTrigger = ageField.querySelector('.patient-edit-trigger');
+const ageUnitOptions = document.getElementById('ageUnitOptions');
+const ageValueDisplay = ageField.querySelector('.age-value');
+const weight = document.getElementById('weight');
+const weightField = document.querySelector('.weight-field');
+const weightTrigger = weightField.querySelector('.patient-edit-trigger');
+const weightUnit = document.getElementById('weightUnit');
+const weightValueDisplay = weightField.querySelector('.weight-value');
+const genderField = document.querySelector('.gender-field');
+const genderTrigger = genderField.querySelector('.patient-edit-trigger');
+const genderOptions = document.getElementById('gender');
+const genderValueDisplay = genderField.querySelector('.gender-value');
+
+function getSelectedGender() {
+    return document.querySelector('input[name="patientGender"]:checked')?.value || '';
+}
+
+function closePatientNameEditor() {
+    const value = patientName.value.trim();
+    patientName.hidden = true;
+    patientNameValue.textContent = value;
+    patientNameValue.hidden = value === '';
+    patientNameTrigger.hidden = value !== '';
+}
+
+function closeAgeEditor() {
+    const value = age.value.trim();
+    const selectedUnit = document.querySelector('input[name="ageUnit"]:checked')?.value || 'Y';
+    age.hidden = true;
+    ageUnitOptions.hidden = true;
+    ageValueDisplay.textContent = value ? `${value}${selectedUnit}` : '';
+    ageValueDisplay.hidden = value === '';
+    ageTrigger.hidden = value !== '';
+}
+
+function closeWeightEditor() {
+    const value = weight.value.trim();
+    weight.hidden = true;
+    weightUnit.hidden = true;
+    weightValueDisplay.textContent = value ? `${value} kg` : '';
+    weightValueDisplay.hidden = value === '';
+    weightTrigger.hidden = value !== '';
+}
+
+function closeGenderEditor() {
+    const value = getSelectedGender();
+    genderOptions.hidden = true;
+    genderValueDisplay.textContent = value;
+    genderValueDisplay.hidden = value === '';
+    genderTrigger.hidden = value !== '';
+}
+
+function openPatientNameEditor() {
+    patientName.hidden = false;
+    patientNameValue.hidden = true;
+    patientNameTrigger.hidden = true;
+    patientName.focus();
+}
+
+function openAgeEditor() {
+    age.hidden = false;
+    ageUnitOptions.hidden = false;
+    ageValueDisplay.hidden = true;
+    ageTrigger.hidden = true;
+    age.focus();
+}
+
+function openWeightEditor() {
+    weight.hidden = false;
+    weightUnit.hidden = false;
+    weightValueDisplay.hidden = true;
+    weightTrigger.hidden = true;
+    weight.focus();
+}
+
+function openGenderEditor() {
+    genderOptions.hidden = false;
+    genderValueDisplay.hidden = true;
+    genderTrigger.hidden = true;
+}
+
+patientNameTrigger.addEventListener('click', openPatientNameEditor);
+patientNameValue.addEventListener('click', openPatientNameEditor);
+ageTrigger.addEventListener('click', openAgeEditor);
+ageValueDisplay.addEventListener('click', openAgeEditor);
+weightTrigger.addEventListener('click', openWeightEditor);
+weightValueDisplay.addEventListener('click', openWeightEditor);
+genderTrigger.addEventListener('click', openGenderEditor);
+genderValueDisplay.addEventListener('click', openGenderEditor);
+genderOptions.querySelectorAll('input[name="patientGender"]').forEach((radio) => {
+    radio.addEventListener('change', closeGenderEditor);
+});
+document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (!patientNameField.contains(target)) closePatientNameEditor();
+    if (!ageField.contains(target)) closeAgeEditor();
+    if (!weightField.contains(target)) closeWeightEditor();
+    if (!genderField.contains(target)) closeGenderEditor();
+});
+closePatientNameEditor();
+closeAgeEditor();
+closeWeightEditor();
+closeGenderEditor();
+
+// Refresh the collapsed "Click here" / value displays after values are
+// set programmatically (e.g. when a saved prescription is loaded).
+window.refreshPatientFieldDisplays = function () {
+    closePatientNameEditor();
+    closeAgeEditor();
+    closeWeightEditor();
+    closeGenderEditor();
+};
 const date = document.getElementById('date');
 const datePicker = document.getElementById('datePicker');
 const dateDay = document.getElementById('dateDay');
@@ -740,6 +857,7 @@ function sanitizeFileName(name) {
 
 function togglePrint() {
     const originalStyles = new Map();
+    const originalHiddenStates = new Map();
 
     const setStyle = (el, property, value) => {
         if (!el) return;
@@ -749,20 +867,39 @@ function togglePrint() {
         el.style[property] = value;
     };
 
+    const setHidden = (el, hidden) => {
+        if (!originalHiddenStates.has(el)) {
+            originalHiddenStates.set(el, el.hidden);
+        }
+        el.hidden = hidden;
+    };
+
     // Call the function when needed (e.g., on form submit or button click)
 
-    const ageField = document.querySelector('.age-field');
     const ageValue = document.getElementById('age').value;
     const selectedUnit = document.querySelector('input[name="ageUnit"]:checked')?.value || '';
-
-    if (ageValue) {
-        ageField.innerHTML = `<strong>Age:</strong> ${ageValue}${selectedUnit}`;
-    }
-
-    const genderField = document.querySelector('.gender-field');
+    const weightValue = weight.value.trim();
     const genderUnit = document.querySelector('input[name="patientGender"]:checked')?.value || '';
-
-    genderField.innerHTML = `<strong>Gender:</strong>${genderUnit}`;
+    const agePrintValue = document.querySelector('.age-value');
+    const weightPrintValue = document.querySelector('.weight-value');
+    const genderPrintValue = document.querySelector('.gender-print-value');
+    agePrintValue.textContent = ageValue ? `${ageValue}${selectedUnit}` : '';
+    weightPrintValue.textContent = weightValue ? `${weightValue} kg` : '';
+    genderPrintValue.textContent = genderUnit;
+    setStyle(agePrintValue, 'display', ageValue ? 'inline' : 'none');
+    setHidden(agePrintValue, !ageValue);
+    setStyle(weightPrintValue, 'display', weightValue ? 'inline' : 'none');
+    setHidden(weightPrintValue, !weightValue);
+    setStyle(genderPrintValue, 'display', genderUnit ? 'inline' : 'none');
+    setStyle(genderValueDisplay, 'display', 'none');
+    document.querySelectorAll('.patient-edit-trigger').forEach((trigger) => {
+        setStyle(trigger, 'display', 'none');
+    });
+    setStyle(age, 'display', 'none');
+    setStyle(document.getElementById('ageUnitOptions'), 'display', 'none');
+    setStyle(weight, 'display', 'none');
+    setStyle(weightUnit, 'display', 'none');
+    setStyle(document.getElementById('gender'), 'display', 'none');
 
     setStyle(phonefield, 'display', 'none');
     setStyle(ccinput, 'display', 'none');
@@ -822,11 +959,6 @@ function togglePrint() {
         }
     });
 
-    const weightInput = document.getElementById('weight');
-    if (weightInput instanceof HTMLInputElement && weightInput.value) {
-        setStyle(weightInput, 'width', `${weightInput.value.length}ch`);
-    }
-
     const checkboxs = document.querySelectorAll('input');
 
     checkboxs.forEach(input => {
@@ -845,6 +977,9 @@ function togglePrint() {
     return () => {
         originalStyles.forEach((cssText, el) => {
             el.style.cssText = cssText;
+        });
+        originalHiddenStates.forEach((hidden, el) => {
+            el.hidden = hidden;
         });
     };
 }

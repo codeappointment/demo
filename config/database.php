@@ -46,12 +46,12 @@ return [
         // local
         'sqlite_drugs' => [
             'driver' => 'sqlite',
-            'database' => 'C:\Users\Zubayer\Herd\demo\database\drugDB.db',
+            'database' => database_path('drugDb.db'),
             'prefix' => '',
         ],
          'investigations' => [
             'driver' => 'sqlite',
-            'database' => 'C:\Users\Zubayer\Herd\demo\database\investigation.db',
+            'database' => database_path('investigation.db'),
             'prefix' => '',
         ],
         
