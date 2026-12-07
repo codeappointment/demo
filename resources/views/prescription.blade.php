@@ -33,19 +33,20 @@
     @vite(['resources/js/app.js', 'resources/js/adviceDatabase.js', 'resources/js/complaints.js', 'resources/js/dosesDatabase.js', 'resources/js/drugDatabase.js', 'resources/js/firebaseAuth.js', 'resources/js/firebaseUsers.js', 'resources/js/investigationDatabase.js', 'resources/js/prescription.js', 'resources/js/signin.js'])
     @vite(['resources/css/prescription.css', 'resources/css/popup.css'])
     {{-- css stylesheet --}}
-    <link rel="stylesheet" href="/build/assets/prescription.css?v=20">
+    <link rel="stylesheet" href="/public/build/assets/prescription.css?v=20">
     <link rel="stylesheet" href="/build/assets/popup.css?v=15">
 
     {{-- js stylesheet --}}
-    <script type="module" src="/build/assets/firebaseUsers.js?v=25"></script>
-    <script type="module" src="/build/assets/js/app.js?v=16"></script>
-    <script type="module" src="/build/assets/js/adviceDatabase.js?v=16"></script>
-    <script type="module" src="/build/assets/js/complaints.js?v=16"></script>
-    <script type="module" src="/build/assets/js/dosesDatabase.js?v=16"></script>
-    <script type="module" src="/build/assets/js/drugDatabase.js?v=16"></script>
-    <script type="module" src="/build/assets/js/firebaseAuth.js?v=16"></script>
-    <script type="module" src="/build/assets/js/investigationDatabase.js?v=16"></script>
-    <script type="module" src="/build/assets/js/signin.js?v=16"></script>
+    <script type="module" src="/public/build/assets/prescription.js?v=25"></script>
+    <script type="module" src="/public/build/assets/firebaseUsers.js?v=25"></script>
+    <script type="module" src="/public/build/assets/app.js?v=16"></script>
+    <script type="module" src="/public/build/assets/adviceDatabase.js?v=16"></script>
+    <script type="module" src="/public/build/assets/complaints.js?v=16"></script>
+    <script type="module" src="/public/build/assets/dosesDatabase.js?v=16"></script>
+    <script type="module" src="/public/build/assets/drugDatabase.js?v=16"></script>
+    <script type="module" src="/public/build/assets/firebaseAuth.js?v=16"></script>
+    <script type="module" src="/public/build/assets/investigationDatabase.js?v=16"></script>
+    <script type="module" src="/public/build/assets/signin.js?v=16"></script>
 
 </head>
 
