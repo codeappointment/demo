@@ -56,6 +56,9 @@
 
     </div>
     
+        <button class ="preview", id = "preview">
+            Preview
+        </button>
         <button class ="print", id = "print">
             Print
         </button>
@@ -68,8 +71,14 @@
         <button class ="hideHeader", id = "hideHeader">
             Hide Header
         </button>
+        <button class ="hidePatientRow", id = "hidePatientRow">
+            Hide Patient Row
+        </button>
         <button class ="hideComplaint", id = "hideComplaint">
             Hide Complaint
+        </button>
+        <button class ="hideDivider", id = "hideDivider">
+            Hide Divider
         </button>
         <div class="heihtHolder">
             <strong class ="headerHeight", id = "headerHeight">
@@ -127,6 +136,7 @@
     <?php echo $__env->make('loadingMessage', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
     <?php echo $__env->make('emailPassLogin', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
     <?php echo $__env->make('emailVerifyReload', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+    <input type="file" id="signatureInput" accept="image/*" hidden>
     <div class="page", id = "page">
 
         <div class="header" id="header">
@@ -349,22 +359,33 @@
                     <p class ="alert" id = "alert">*Missing filed*</p>
                 </div>
 
-                <div class = "additionalHeader" id = "additionalHeader">
-                    <span>উপদেশঃ</span>
+                <div class="advice-signature-row">
+                    <div class = "additionalHeader" id = "additionalHeader">
+                        <span>উপদেশঃ</span>
 
-                    <div class="underline">
+                        <div class="underline">
 
-                    </div>
-                    <ul class="bullet-list kalpurush" id="adviceList" style="display: none">
-                        
-                    </ul>
-                    <div class="adviceHolder">
-                        <input class = "adviceInput" id = "adviceInput" placeholder="নিয়মিত ওষুধ খাবেন..."></input>
-
-                        <div class="adviceSiggestionList" id="adviceSiggestionList">
-                            
                         </div>
-                        <button class="addDrug" id="addAdvice">Add</button>
+                        <ul class="bullet-list kalpurush" id="adviceList" style="display: none">
+                            
+                        </ul>
+                        <div class="adviceHolder">
+                            <input class = "adviceInput" id = "adviceInput" placeholder="নিয়মিত ওষুধ খাবেন..."></input>
+
+                            <div class="adviceSiggestionList" id="adviceSiggestionList">
+                                
+                            </div>
+                            <button class="addDrug" id="addAdvice">Add</button>
+                        </div>
+                    </div>
+
+                    <div class="signature-block">
+                        <div class="signature-box" id="signatureBox" role="button" tabindex="0" aria-label="Add signature">
+                            <span class="signature-placeholder" id="signaturePlaceholder">add signature</span>
+                            <img id="signatureImage" alt="Doctor signature" hidden>
+                            <button class="signature-delete" id="signatureDelete" type="button" aria-label="Delete signature" hidden>×</button>
+                        </div>
+                        <div class="signature-date" id="signatureDate"></div>
                     </div>
                 </div>
                 

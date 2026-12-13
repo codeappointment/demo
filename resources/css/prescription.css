@@ -277,7 +277,7 @@ body {
 
 .download {
     position: fixed;
-    top: 90px;
+    top: 120px;
     right: 10px;
     left: auto;
     bottom: auto;
@@ -291,9 +291,30 @@ body {
     visibility: visible !important;
 }
 
-.print {
+.preview {
     position: fixed;
     top: 60px;
+    right: 10px;
+    left: auto;
+    bottom: auto;
+    background: #4b0082;
+    color: white;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    font-weight: bold;
+    visibility: visible !important;
+}
+
+.preview:hover {
+    background: #6a0dad;
+    cursor: pointer;
+}
+
+.print {
+    position: fixed;
+    top: 90px;
     right: 10px;
     left: auto;
     bottom: auto;
@@ -403,6 +424,12 @@ body {
     color: #ece472;
 }
 
+.templateList li .selectable {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
 .templateList span {
     /* Shape and Size */
     width: 20px;
@@ -419,6 +446,7 @@ body {
     align-items: center;
     justify-content: center;
     margin-left: 8px;
+    flex-shrink: 0;
 
     /* Font & Cursor */
     font-size: 18px;
@@ -632,7 +660,9 @@ body {
 }
 
 .hideHeader,
-.hideComplaint {
+.hidePatientRow,
+.hideComplaint,
+.hideDivider {
     background: #078b19;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
     border: none;
@@ -644,7 +674,9 @@ body {
 }
 
 .hideHeader:hover,
-.hideComplaint:hover {
+.hidePatientRow:hover,
+.hideComplaint:hover,
+.hideDivider:hover {
     background: #0da722;
     cursor: pointer;
 }
@@ -658,7 +690,9 @@ body {
 }
 
 .headerController > .hideHeader,
+.headerController > .hidePatientRow,
 .headerController > .hideComplaint,
+.headerController > .hideDivider,
 .headerController > .heihtHolder {
     box-sizing: border-box;
     width: 100%;
@@ -895,6 +929,139 @@ body {
     max-width: 40%;
     min-height: 800px;
     border-right: 2px solid black;
+}
+
+.advice-signature-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    width: 100%;
+}
+
+.advice-signature-row .additionalHeader {
+    flex: 1 1 320px;
+    min-width: 0;
+    margin-top: 0;
+}
+
+.signature-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.signature-box {
+    position: relative;
+    width: 1.5in;
+    height: 1in;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid #a9d6f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    cursor: pointer;
+    background: transparent;
+}
+
+.signature-box:hover,
+.signature-box:focus-visible {
+    border-color: #7cc0ea;
+    outline: none;
+}
+
+.signature-placeholder {
+    color: #808080;
+    font-family: kalpurush, 'Times New Roman', Times, serif;
+    font-size: .9rem;
+}
+
+.signature-date {
+    margin-top: 2px;
+    font-family: kalpurush, 'Times New Roman', Times, serif;
+    font-size: .85rem;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.signature-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.signature-delete {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: translate(50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #f06969;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.signature-delete:hover {
+    background: #d94444;
+}
+
+.signature-delete[hidden] {
+    display: none !important;
+}
+
+/* In preview / print the signature sits at the bottom-right of the Rx column,
+   whether or not there is any advice text. */
+body.preview-mode .advice-signature-row {
+    display: block;
+    margin-top: auto;
+    padding-right: 1.6in;
+    box-sizing: border-box;
+}
+
+body.preview-mode .advice-signature-row .additionalHeader {
+    width: auto;
+}
+
+body.preview-mode .signature-block {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+}
+
+/* Only the saved signature and the date are part of the printed/previewed
+   prescription - the editable box chrome and its delete cross are hidden. */
+body.preview-mode .signature-box {
+    border-color: transparent;
+}
+
+body.preview-mode .signature-placeholder,
+body.preview-mode .signature-delete {
+    display: none !important;
+}
+
+.column-left.divider-hidden {
+    border-right-color: transparent !important;
+    border-bottom-color: transparent !important;
 }
 
 .sec-heading {
@@ -1310,7 +1477,7 @@ body {
     display: flex;
     flex-direction: column;
     position: fixed;
-    top: 260px;
+    top: 370px;
     left: 5px;
     width: 150px;
     max-width: 150px;
@@ -1702,7 +1869,8 @@ body {
         border-right: 1.5px solid black !important;
     }
 
-    .download {
+    .download,
+    .preview {
         display: none;
     }
 

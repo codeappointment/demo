@@ -858,6 +858,7 @@ function sanitizeFileName(name) {
 function togglePrint() {
     const originalStyles = new Map();
     const originalHiddenStates = new Map();
+    document.body.classList.add('preview-mode');
 
     const setStyle = (el, property, value) => {
         if (!el) return;
@@ -975,6 +976,7 @@ function togglePrint() {
     });
 
     return () => {
+        document.body.classList.remove('preview-mode');
         originalStyles.forEach((cssText, el) => {
             el.style.cssText = cssText;
         });
@@ -983,6 +985,33 @@ function togglePrint() {
         });
     };
 }
+
+// in-page preview of the layout that will be printed / downloaded
+const previewBtn = document.getElementById('preview');
+let restorePreviewLayout = null;
+const previewViewportMeta = document.querySelector('meta[name="viewport"]');
+let previewOriginalViewport = null;
+
+previewBtn.addEventListener('click', () => {
+    if (restorePreviewLayout) {
+        restorePreviewLayout();
+        restorePreviewLayout = null;
+        if (previewOriginalViewport !== null) {
+            previewViewportMeta.setAttribute('content', previewOriginalViewport);
+            previewOriginalViewport = null;
+        }
+        previewBtn.innerText = 'Preview';
+    } else {
+        // Preview always renders the desktop-width layout that print/PDF uses.
+        // (Browsers ignore the viewport meta on desktop, so this only affects mobile.)
+        if (previewViewportMeta) {
+            previewOriginalViewport = previewViewportMeta.getAttribute('content');
+            mobileDesktopView();
+        }
+        restorePreviewLayout = togglePrint();
+        previewBtn.innerText = 'Exit Preview';
+    }
+});
 
 // prevent cltr+P
 window.addEventListener('keydown', function (e) {

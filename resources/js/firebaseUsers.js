@@ -3,7 +3,8 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
 import { setPersistence, browserSessionPersistence } from "firebase/auth";
 import firebase from "firebase/compat/app";
 import "firebase/firestore";
-import { getFirestore, collection, query, where, addDoc, setDoc, doc, updateDoc, getDoc, getDocs, deleteDoc } from "firebase/firestore";
+import { getFirestore, collection, query, where, addDoc, setDoc, doc, updateDoc, getDoc, getDocs, deleteDoc, deleteField } from "firebase/firestore";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 
 import { app } from './firebaseAuth.js';
 import { signInWithGoogle } from './signin.js';
@@ -12,6 +13,7 @@ import { map } from "firebase/firestore/pipelines";
 
 const auth = getAuth(app);
 const db = getFirestore(app)
+const storage = getStorage(app);
 let documentReference;
 let userID;
 let userDataExists = false;
@@ -37,6 +39,25 @@ const gender = document.getElementById('gender');
 const date = document.getElementById('date');
 const phone = document.getElementById('phone');
 const diagnosis = document.getElementById('diagnosis');
+
+// signature
+const signatureBox = document.getElementById('signatureBox');
+const signaturePlaceholder = document.getElementById('signaturePlaceholder');
+const signatureImage = document.getElementById('signatureImage');
+const signatureInput = document.getElementById('signatureInput');
+const signatureDelete = document.getElementById('signatureDelete');
+const signatureDate = document.getElementById('signatureDate');
+
+// Keep the non-editable date under the signature in sync with the prescription date.
+function syncSignatureDate() {
+    signatureDate.textContent = date.textContent;
+}
+syncSignatureDate();
+new MutationObserver(syncSignatureDate).observe(date, {
+    childList: true,
+    characterData: true,
+    subtree: true
+});
 
 // header center section 
 
@@ -106,6 +127,8 @@ const loadingText = document.getElementById('loadingText');
 // header controller
 const divider = document.getElementById('divider');
 const hideHeader = document.getElementById('hideHeader');
+const hidePatientRow = document.getElementById('hidePatientRow');
+
 const prescriptionheader = document.getElementById('header');
 const patientRow = document.getElementById('patientRow');
 const headerHeightIncrease = document.getElementById('increase');
@@ -118,6 +141,7 @@ let newHeaderState = loadedHeaderState;
 let newHeaderHeight = loadedHeaderHeight;
 let hidden = false;
 const hideComplaint = document.getElementById('hideComplaint');
+const hideDivider = document.getElementById('hideDivider');
 const leftColumn = document.querySelector('.column-left');
 const complaintWidthIncrease = document.getElementById('increaseComplaintWidth');
 const complaintWidthDecrease = document.getElementById('decreaseComplaintWidth');
@@ -237,6 +261,8 @@ async function getUserDocument(userID) {
                 contact.innerText = contact_no;
             else contact.innerText = 'Click to add contact no.';
 
+            setSignature(userData.signature || '');
+
             loadedHeaderState = userData.headerstate || 'visible';
             loadedHeaderHeight = userData.headerHeight || 0;
             newHeaderState = loadedHeaderState;
@@ -259,7 +285,7 @@ async function getUserDocument(userID) {
             loadedComplaintState = userData.complaintState === 'hidden' ? 'hidden' : 'visible';
             newComplaintState = loadedComplaintState;
             complaintHidden = loadedComplaintState === 'hidden';
-            leftColumn.style.visibility = loadedComplaintState;
+            setComplaintVisibility(complaintHidden);
             hideComplaint.innerText = complaintHidden ? 'Unhide Complaint' : 'Hide Complaint';
 
             if (userData.complaintWidth) {
@@ -272,12 +298,94 @@ async function getUserDocument(userID) {
             userDataExists = false;
             // console.log("No such document found!");
             basicText();
+            setSignature('');
 
         }
     } catch (error) {
         console.error("Error fetching document:", error);
     }
 }
+
+let signatureObjectUrl = null;
+
+function setSignature(url) {
+    if (signatureObjectUrl && signatureObjectUrl !== url) {
+        URL.revokeObjectURL(signatureObjectUrl);
+        signatureObjectUrl = null;
+    }
+    if (url && url.startsWith('blob:')) {
+        signatureObjectUrl = url;
+    }
+    if (!url) {
+        signatureImage.hidden = true;
+        signatureImage.removeAttribute('src');
+        signaturePlaceholder.hidden = false;
+        signatureDelete.hidden = true;
+        signatureBox.classList.remove('has-signature');
+        return;
+    }
+    signatureImage.src = url;
+    signatureImage.hidden = false;
+    signaturePlaceholder.hidden = true;
+    signatureDelete.hidden = false;
+    signatureBox.classList.add('has-signature');
+}
+
+signatureBox.addEventListener('click', () => {
+    if (!auth.currentUser) {
+        alertModal.showModal();
+        return;
+    }
+    signatureInput.click();
+});
+
+signatureBox.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        signatureBox.click();
+    }
+});
+
+signatureDelete.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const url = signatureImage.getAttribute('src');
+    if (url) deleteAlert(url, 'signature', 'signature');
+});
+
+signatureInput.addEventListener('change', async () => {
+    const file = signatureInput.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        showSuccessToast('Please choose an image file !');
+        signatureInput.value = '';
+        return;
+    }
+    if (!auth.currentUser || !userID) {
+        alertModal.showModal();
+        signatureInput.value = '';
+        return;
+    }
+
+    // Show the chosen photo in the box immediately, then upload silently.
+    signatureObjectUrl = URL.createObjectURL(file);
+    setSignature(signatureObjectUrl);
+
+    try {
+        const extension = (file.name.split('.').pop() || 'png').toLowerCase();
+        const signatureReference = storageRef(storage, `signatures/${userID}/signature.${extension}`);
+        await uploadBytes(signatureReference, file);
+        const url = await getDownloadURL(signatureReference);
+        await setDoc(documentReference, { signature: url }, { merge: true });
+        setSignature(url);
+        showSuccessToast('Signature saved !');
+    } catch (error) {
+        console.error('Signature upload failed:', error);
+        showSuccessToast('Signature upload failed !');
+    } finally {
+        signatureInput.value = '';
+    }
+});
 
 function getFormattedRxList(rx, searchPrescription) {
 
@@ -913,12 +1021,37 @@ hideHeader.addEventListener('click', () => {
     headerStateChangeObserver();
 });
 
+let patientRowHidden = false;
+
+hidePatientRow.addEventListener('click', () => {
+    patientRowHidden = !patientRowHidden;
+    patientRow.style.visibility = patientRowHidden ? 'hidden' : 'visible';
+    hidePatientRow.innerText = patientRowHidden ? 'Unhide Patient Row' : 'Hide Patient Row';
+});
+
+// Hide only the complaint content so the column divider line stays visible.
+function setComplaintVisibility(isHidden) {
+    if (!leftColumn) return;
+    leftColumn.style.visibility = 'visible';
+    Array.from(leftColumn.children).forEach((child) => {
+        child.style.visibility = isHidden ? 'hidden' : 'visible';
+    });
+}
+
 hideComplaint.addEventListener('click', () => {
 
     complaintHidden = !complaintHidden;
-    leftColumn.style.visibility = complaintHidden ? 'hidden' : 'visible';
+    setComplaintVisibility(complaintHidden);
     hideComplaint.innerText = complaintHidden ? 'Unhide Complaint' : 'Hide Complaint';
     complaintStateChangeObserver();
+});
+
+let dividerLineHidden = false;
+
+hideDivider.addEventListener('click', () => {
+    dividerLineHidden = !dividerLineHidden;
+    leftColumn.classList.toggle('divider-hidden', dividerLineHidden);
+    hideDivider.innerText = dividerLineHidden ? 'Unhide Divider' : 'Hide Divider';
 });
 
 
@@ -1000,7 +1133,7 @@ function complaintWidthChangeObserver() {
 }
 
 function complaintStateChangeObserver() {
-    newComplaintState = leftColumn.style.visibility || 'visible';
+    newComplaintState = complaintHidden ? 'hidden' : 'visible';
     updateSaveSettingVisibility();
 }
 
@@ -1019,13 +1152,11 @@ function headerHideUnhide() {
     if (!hidden) {
         prescriptionheader.style.visibility = 'hidden'
         divider.style.visibility = 'hidden'
-        patientRow.style.visibility = 'hidden'
         hidden = true;
         hideHeader.innerText = 'Unhide header'
     } else {
         prescriptionheader.style.visibility = 'visible'
         divider.style.visibility = 'visible'
-        patientRow.style.visibility = 'visible'
         hidden = false
         hideHeader.innerText = 'Hide header'
     }
@@ -1075,11 +1206,14 @@ async function getRx(phone) {
 
             const listItems = document.createElement('li');
             const nameChild = document.createElement('div');
+            const span = document.createElement('span');
+            span.innerHTML = " \u00d7";
+            span.dataset.timesmap = doc.id;
 
             nameChild.classList.add('selectable');
             nameChild.innerHTML = formattedDate;
             nameChild.dataset.timesmap = doc.id;
-            listItems.appendChild(nameChild);
+            listItems.appendChild(nameChild).appendChild(span);
             searchRxList.classList.add('templateList')
             searchRxList.classList.add('searchRxList')
             searchRxList.append(listItems);
@@ -1137,10 +1271,15 @@ templateList.addEventListener('click', function (e) {
 });
 
 searchRxList.addEventListener('click', function (e) {
-
-    // console.log(e.target.dataset.timesmap)
+    const li = e.target.closest('li');
+    const documentName = li ? li.textContent.replace(/×/g, '').trim() : '';
     const timesmap = e.target.dataset.timesmap;
-    getSavedPrescription(timesmap)
+
+    if (e.target.tagName === "SPAN") {
+        deleteAlert(timesmap, documentName, 'prescription');
+    } else {
+        getSavedPrescription(timesmap)
+    }
 
 });
 
@@ -1191,18 +1330,25 @@ function resetAlert(action = 'print') {
     };
 
 }
-function deleteAlert(timesmap, documentName) {
+function deleteAlert(timesmap, documentName, documentType = 'template') {
     const deleteAlert = document.getElementById('deleteAlert');
     const labelText = document.getElementById('labelText');
     const cancelDel = document.getElementById('cancelDel');
     const deleteBtn = document.getElementById('deleteBtn');
+    const isPrescription = documentType === 'prescription';
+    const isSignature = documentType === 'signature';
 
-    labelText.innerHTML = 'Delete template <strong>' + documentName + '</strong>?';
+    labelText.innerHTML = isSignature
+        ? 'Delete signature?'
+        : (isPrescription ? 'Delete prescription ' : 'Delete template ') + '<strong>' + documentName + '</strong>?';
+    if (isSignature) deleteBtn.innerText = 'Delete';
     deleteAlert.showModal();
 
     deleteBtn.onclick = () => {
         deleteAlert.close();
-        removeTemplate(timesmap);
+        if (isSignature) removeSignature(timesmap);
+        else if (isPrescription) removePrescription(timesmap);
+        else removeTemplate(timesmap);
     };
     cancelDel.onclick = () => {
         deleteAlert.close();
@@ -1221,6 +1367,35 @@ async function removeTemplate(templateName) {
             // console.log('deleted');
             showSuccessToast('Template deleted !');
         });
+}
+
+async function removePrescription(timesmap) {
+
+    const prescriptionReference = doc(db, "prescription", timesmap);
+    loadingMsg('Deleting prescription...')
+    deleteDoc(prescriptionReference)
+        .then(() => {
+            loadingContainer.close()
+            getRx(searchInput.value);
+            showSuccessToast('Prescription deleted !');
+        });
+}
+
+async function removeSignature(url) {
+    loadingMsg('Deleting signature...')
+    try {
+        // Delete the image from Firebase Storage using its download URL.
+        await deleteObject(storageRef(storage, url));
+        // Remove the field from users/<user id> (keeps the rest of the profile).
+        await updateDoc(documentReference, { signature: deleteField() });
+        setSignature('');
+        showSuccessToast('Signature deleted !');
+    } catch (error) {
+        console.error('Signature delete failed:', error);
+        showSuccessToast('Signature delete failed !');
+    } finally {
+        loadingContainer.close();
+    }
 }
 
 async function getTemplateData(timesmap) {
