@@ -489,19 +489,19 @@ body {
 }
 
 
-@font-face {
-    font-family: 'Kalpurush';
-    font-family: 'Kalpurush', 'Times New Roman', Times, serif;
-    src: url('C:/Users/Zubayer/Herd/demo/public/build/assets/Kalpurush.ttf') format('truetype');
-}
-
-/* production */
-
 /* @font-face {
     font-family: 'Kalpurush';
     font-family: 'Kalpurush', 'Times New Roman', Times, serif;
-    src: url(/build/assets/Kalpurush.ttf)format("truetype");
-}  */
+    src: url('C:/Users/Zubayer/Herd/demo/public/build/assets/Kalpurush.ttf') format('truetype');
+} */
+
+/* production */
+
+@font-face {
+    font-family: 'Kalpurush';
+    font-family: 'Kalpurush', 'Times New Roman', Times, serif;
+    src: url(public/build/assets/Kalpurush.ttf)format("truetype");
+} 
 
 .header-left .doctor-name {
     /* cursor: pointer; */
@@ -1269,6 +1269,13 @@ body.preview-mode .signature-delete {
     position: relative;
     width: auto;
     margin-top: 5px;
+}
+
+@media screen and (min-width: 769px) {
+    .durgInputLayout {
+        width: calc(100% - 1.5in - 10px);
+        box-sizing: border-box;
+    }
 }
 
 .drugName {

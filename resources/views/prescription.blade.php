@@ -36,18 +36,6 @@
     <link rel="stylesheet" href="/public/build/assets/prescription.css?v=20">
     <link rel="stylesheet" href="/build/assets/popup.css?v=15">
 
-    {{-- js stylesheet --}}
-    <script type="module" src="/public/build/assets/prescription.js?v=25"></script>
-    <script type="module" src="/public/build/assets/firebaseUsers.js?v=25"></script>
-    <script type="module" src="/public/build/assets/app.js?v=16"></script>
-    <script type="module" src="/public/build/assets/adviceDatabase.js?v=16"></script>
-    <script type="module" src="/public/build/assets/complaints.js?v=16"></script>
-    <script type="module" src="/public/build/assets/dosesDatabase.js?v=16"></script>
-    <script type="module" src="/public/build/assets/drugDatabase.js?v=16"></script>
-    <script type="module" src="/public/build/assets/firebaseAuth.js?v=16"></script>
-    <script type="module" src="/public/build/assets/investigationDatabase.js?v=16"></script>
-    <script type="module" src="/public/build/assets/signin.js?v=16"></script>
-
 </head>
 
 <body data-nosnippet>

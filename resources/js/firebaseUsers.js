@@ -1234,9 +1234,9 @@ async function getTemplate(userID) {
         where("docID", "==", userID));
 
     const querySnapshot = await getDocs(myPrescriptions);
+    templateList.innerHTML = '';
     if (!querySnapshot.empty) {
         savedHolder.style.visibility = 'visible'
-        templateList.innerHTML = ''
         querySnapshot.forEach((doc) => {
             // doc.data() is never undefined for query doc snapshots
             // console.log(doc.id, " => ", doc.data());
@@ -1257,6 +1257,7 @@ async function getTemplate(userID) {
             loadingContainer.close();
         });
     } else {
+        savedHolder.style.visibility = 'hidden';
         loadingContainer.close();
     }
 }
@@ -1417,10 +1418,10 @@ async function getTemplateData(timesmap) {
         const adv = userData.adv;
         const cc = userData.cc;
         setPastHistory(userData.past || []);
-        getFormattedRxList(rx, false);
-        getformattedInvestigationList(inv, false);
-        getformattedAdviceList(adv, false);
-        getformattedCCList(cc, false)
+        getFormattedRxList(rx, true);
+        getformattedInvestigationList(inv, true);
+        getformattedAdviceList(adv, true);
+        getformattedCCList(cc, true)
         loadingContainer.close();
     } else {
 
