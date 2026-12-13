@@ -47,6 +47,7 @@ const signatureImage = document.getElementById('signatureImage');
 const signatureInput = document.getElementById('signatureInput');
 const signatureDelete = document.getElementById('signatureDelete');
 const signatureDate = document.getElementById('signatureDate');
+signatureDate.hidden = true;
 
 // Keep the non-editable date under the signature in sync with the prescription date.
 function syncSignatureDate() {
@@ -321,6 +322,7 @@ function setSignature(url) {
         signatureImage.removeAttribute('src');
         signaturePlaceholder.hidden = false;
         signatureDelete.hidden = true;
+        signatureDate.hidden = true;
         signatureBox.classList.remove('has-signature');
         return;
     }
@@ -328,6 +330,7 @@ function setSignature(url) {
     signatureImage.hidden = false;
     signaturePlaceholder.hidden = true;
     signatureDelete.hidden = false;
+    signatureDate.hidden = false;
     signatureBox.classList.add('has-signature');
 }
 
